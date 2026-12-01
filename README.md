@@ -2,9 +2,9 @@
 
 # MiviPlayer
 
-**Desktop lyrics & artwork companion for Windows**
+**类 macOS Sequoia 的 Apple Music 播放器 · for Windows**
 
-[官网 / Official site](https://tinyurl.com/miviplayer) · [使用说明](README-LYRICS.md)
+[官网 / Official site](https://tinyurl.com/miviplayer) · [使用说明](README-LYRICS.md) · [Releases 下载](https://github.com/Ynnvei/MiviPlayer/releases)
 
 Electron + React + TypeScript · MIT License
 
@@ -12,18 +12,49 @@ Electron + React + TypeScript · MIT License
 
 ---
 
-MiviPlayer 是一个 Windows 桌面歌词与封面伴侣应用。它读取系统正在播放的曲目，
-优先获取 Apple Music 官方歌词与动态封面，配合流体背景、逐行跟随高亮与可拖动的
-词源优先级排序，呈现全屏歌词视图。
+## 界面预览
 
-## 功能
+<div align="center">
 
-- **官方歌词与动态封面优先** — Apple Music 官方资源优先，多词源回退
-- **流体背景** — 封面取色生成流动渐变，S 形色带回卷运动
-- **逐行跟随** — 当前句高亮，前后句淡出
-- **词源优先级** — 可拖动排序，自动保存，按序查词与回退
+### 彩色封面 · 流体背景
+
+[![彩色封面 · 流体背景](media/poster-color.jpg)](media/demo-color.mp4)
+
+### 黑白封面 · 灰阶背景
+
+[![黑白封面 · 灰阶背景](media/poster-mono.jpg)](media/demo-mono.mp4)
+
+</div>
+
+> 点击缩略图播放演示（GitHub 需点击后播放）。
+
+| | | |
+|:--:|:--:|:--:|
+| ![](media/shot-dachuan.jpg) | ![](media/shot-meiwei.jpg) | ![](media/shot-xianzhi.jpg) |
+| **大船** — 田馥甄<br>暖橙与靛蓝的流体背景 | **美味情绪** — yourboyfriendsucks!<br>高饱和纯色背景 | **先知** — 田馥甄<br>黑白封面自动退化为灰阶 |
+> 演示视频以 `ffmpeg -c copy` 流复制截取，未重新编码、未缩放、未调整码率，
+> 逐帧哈希与原始录屏完全一致。
+
+---
+
+## 这是什么
+
+MiviPlayer 是一个 **Windows 桌面音乐播放器**，界面参照 macOS Sequoia 的 Apple Music 客户端：
+左侧是方形专辑封面与播放控制，右侧是全屏滚动歌词，背景由封面实时取色生成流动渐变。
+
+与 Apple Music 客户端不同的是，**MiviPlayer 不接管播放**。它读取系统正在播放的曲目，
+歌词与封面由它自己匹配，音频始终由你原本的音乐软件播放 —— 你在 Apple Music、
+Spotify、QQ 音乐或网易云里播，它在旁边把歌词送到眼前。
+
+## 特点
+
+- **Apple Music 官方资源优先** — 官方歌词与动态封面优先获取，不可用时按词源优先级回退
+- **封面取色的流体背景** — 实时取色生成流动渐变，S 形色带回卷摆动；黑白封面自动退化为灰阶
+- **逐行跟随** — 当前句高亮，前后句依次淡出，只显示原文整句
+- **词源优先级** — 五大数据源可拖动排序并自动保存，按序查找与回退
 - **毛玻璃菜单** — 透明毛玻璃三点菜单，展开/收起动画
-- **多播放源** — 系统媒体会话、Apple Music、本地音频
+- **控件自动隐去** — 鼠标静止时控件淡出，只留歌词与背景
+- **中英混排** — 简繁自动转换，长句逐行错落排布
 
 ## 技术栈
 
@@ -44,6 +75,7 @@ MiviPlayer 是一个 Windows 桌面歌词与封面伴侣应用。它读取系统
 ├─ scripts/        # 打包与素材处理脚本
 ├─ tests/          # Playwright 端到端测试
 ├─ public/         # 图标、演示封面与音频
+├─ media/          # README 展示用的视频与截图
 ├─ screenshots/    # 界面截图
 └─ website/        # 官网静态站（EdgeOne Pages 部署包）
 ```
