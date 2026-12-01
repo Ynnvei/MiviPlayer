@@ -87,6 +87,9 @@ Windows 安装包通过 GitHub **Releases** 分发（单文件超过 Git 仓库 
 
 代码以 [MIT](LICENSE) 协议开源。第三方组件许可见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。
 
+专辑封面、Apple Music 图标、第三方歌词与音频，以及 SF Pro / 苹方字体，
+版权均归各自权利人所有，不适用本项目的 MIT 协议。
+
 ## 文档
 
 - [README-zh-CN.md](README-zh-CN.md) — 中文说明与版本演进
