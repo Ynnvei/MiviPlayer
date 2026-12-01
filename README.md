@@ -4,7 +4,7 @@
 
 **Desktop lyrics & artwork companion for Windows**
 
-[官网 / Official site](https://tinyurl.com/miviplayer) · [中文文档](README-zh-CN.md) · [使用说明](README-LYRICS.md)
+[官网 / Official site](https://tinyurl.com/miviplayer) · [使用说明](README-LYRICS.md)
 
 Electron + React + TypeScript · MIT License
 
@@ -92,7 +92,6 @@ Windows 安装包通过 GitHub **Releases** 分发（单文件超过 Git 仓库 
 
 ## 文档
 
-- [README-zh-CN.md](README-zh-CN.md) — 中文说明与版本演进
 - [README-LYRICS.md](README-LYRICS.md) — 歌词功能当前使用说明
 - [EFFECT-REFERENCE.md](EFFECT-REFERENCE.md) — 背景效果实现参考
 - [CLIENT-NOTES.md](CLIENT-NOTES.md) — 开发记录
