@@ -1,0 +1,7 @@
+/* User-supplied local font files keep typography consistent in the portable app. */
+@font-face { font-family: 'Mivi SF Pro'; src: local('SF Pro'), url('/fonts/sf-pro.ttf') format('truetype'); font-style: normal; font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Mivi PingFang'; src: local('PingFangSC-Regular'), url('/fonts/PingFangSC-Regular.ttf') format('truetype'); font-style: normal; font-weight: 100 400; font-display: swap; }
+@font-face { font-family: 'Mivi PingFang'; src: local('PingFangSC-Medium'), url('/fonts/PingFangSC-Medium.ttf') format('truetype'); font-style: normal; font-weight: 450 550; font-display: swap; }
+@font-face { font-family: 'Mivi PingFang'; src: local('PingFangSC-Semibold'), url('/fonts/PingFangSC-Semibold.ttf') format('truetype'); font-style: normal; font-weight: 600 900; font-display: swap; }
+:root { --font-ui: 'Mivi SF Pro', 'Mivi PingFang', 'SF Pro', 'PingFang SC', '苹方-简', sans-serif; font-family: var(--font-ui); font-optical-sizing: auto; }
+body, button, input, select, textarea, kbd { font-family: var(--font-ui); }

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">M / FOLD</title>
+  <path fill="#FFFFFF" d="M 278 48 H 746 C 907 48 976 117 976 278 V 746 C 976 907 907 976 746 976 H 278 C 117 976 48 907 48 746 V 278 C 48 117 117 48 278 48 Z"/>
+  <polygon fill="#000000" points="224,772 224,240 492,558 652,286 850,772 760,772 638,470 504,704 306,464 306,772"/>
+</svg>

@@ -1,0 +1,103 @@
+{
+  "name": "miviplayer",
+  "version": "1.0.3",
+  "private": true,
+  "description": "MiviPlayer - desktop lyrics and artwork companion",
+  "main": "electron/main.cjs",
+  "author": "MiviPlayer",
+  "license": "MIT",
+  "homepage": "https://github.com/Ynnvei/MiviPlayer#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ynnvei/MiviPlayer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Ynnvei/MiviPlayer/issues"
+  },
+  "keywords": [
+    "lyrics",
+    "music-player",
+    "apple-music",
+    "electron",
+    "desktop",
+    "windows"
+  ],
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "desktop:dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron . --dev\"",
+    "desktop": "npm run build && electron .",
+    "package:win": "node scripts/package-update.cjs",
+    "test": "playwright test",
+    "package:share": "node scripts/package-share.cjs"
+  },
+  "dependencies": {
+    "hls.js": "^1.6.16",
+    "lucide-react": "^0.468.0",
+    "playwright-core": "^1.65.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12",
+    "opencc-js": "^1.4.2",
+    "typescript": "~5.7.2",
+    "vite": "^6.1.0",
+    "wait-on": "^8.0.2"
+  },
+  "build": {
+    "appId": "studio.mivi.player",
+    "productName": "MiviPlayer",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/main.cjs",
+      "electron/preload.cjs",
+      "electron/system-media.cjs",
+      "electron/media-assets.cjs",
+      "electron/chinese-normalize.cjs",
+      "electron/THIRD-PARTY-OpenCC.txt",
+      "electron/apple-resource-session.cjs",
+      "electron/apple-resource-provider.cjs",
+      "electron/apple-page.cjs",
+      "electron/apple-api-policy.cjs",
+      "electron/apple-permissions.cjs",
+      "electron/media-session.ps1",
+      "electron/apple-background-seek.ps1",
+      "package.json",
+      "!node_modules/**",
+      "LICENSE",
+      "THIRD-PARTY-NOTICES.txt",
+      "!dist/audio/afterglow.wav",
+      "!dist/artwork/afterglow.webm",
+      "!dist/artwork/afterglow.svg"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "electron/media-session.ps1",
+      "electron/apple-background-seek.ps1"
+    ],
+    "npmRebuild": false,
+    "electronDist": "node_modules/electron/dist",
+    "win": {
+      "target": "portable",
+      "icon": "public/icon.ico",
+      "artifactName": "MiviPlayer-${version}-Windows.${ext}",
+      "signExecutable": false
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.music"
+    }
+  }
+}

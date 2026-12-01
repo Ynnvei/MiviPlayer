@@ -1,0 +1,162 @@
+[
+  {
+    "id": "1739659142",
+    "title": "BIRDS OF A FEATHER",
+    "artist": "Billie Eilish",
+    "album": "HIT ME HARD AND SOFT",
+    "artwork": "./artwork/1739659142.jpg",
+    "src": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/34/31/d3/3431d34e-847f-5d66-df83-0bce688d997e/mzaf_18106743962423782018.plus.aac.p.m4a",
+    "duration": 30,
+    "fullDuration": 210,
+    "source": "preview",
+    "genre": "Alternative",
+    "year": "2024",
+    "url": "https://music.apple.com/us/album/birds-of-a-feather/1739659134?i=1739659142&uo=4",
+    "colors": [
+      "#172b47",
+      "#32777f",
+      "#768ba0",
+      "#0a1424"
+    ]
+  },
+  {
+    "id": "1524801580",
+    "title": "cardigan",
+    "artist": "Taylor Swift",
+    "album": "folklore",
+    "artwork": "./artwork/1524801580.jpg",
+    "src": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/05/ad/2b/05ad2bd6-f50a-2891-8f36-609b4d57096b/mzaf_14325632043827142588.plus.aac.p.m4a",
+    "duration": 30,
+    "fullDuration": 240,
+    "source": "preview",
+    "genre": "Alternative",
+    "year": "2020",
+    "url": "https://music.apple.com/us/album/cardigan/1524801260?i=1524801580&uo=4",
+    "colors": [
+      "#65645b",
+      "#c5bfb0",
+      "#969b8a",
+      "#363b38"
+    ]
+  },
+  {
+    "id": "1752214923",
+    "title": "Espresso",
+    "artist": "Sabrina Carpenter",
+    "album": "Short n' Sweet",
+    "artwork": "./artwork/1752214923.jpg",
+    "src": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/99/da/ff/99daffce-cdde-59c6-5ae0-7f922ce411a8/mzaf_5621292401829922816.plus.aac.p.m4a",
+    "duration": 30,
+    "fullDuration": 175,
+    "source": "preview",
+    "genre": "Pop",
+    "year": "2024",
+    "url": "https://music.apple.com/us/album/espresso/1752214909?i=1752214923&uo=4",
+    "colors": [
+      "#6a4354",
+      "#b57f77",
+      "#d5b7a8",
+      "#473b5b"
+    ]
+  },
+  {
+    "id": "1603171870",
+    "title": "Out of Time",
+    "artist": "The Weeknd",
+    "album": "Dawn FM",
+    "artwork": "./artwork/1603171870.jpg",
+    "src": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/79/b8/43/79b84369-15c3-5a5a-fb72-2334b00826e6/mzaf_4381874253449656759.plus.aac.p.m4a",
+    "duration": 30,
+    "fullDuration": 214,
+    "source": "preview",
+    "genre": "R&B/Soul",
+    "year": "2022",
+    "url": "https://music.apple.com/us/album/out-of-time/1603171516?i=1603171870&uo=4",
+    "colors": [
+      "#371c29",
+      "#8a2c35",
+      "#df7b46",
+      "#242139"
+    ]
+  },
+  {
+    "id": "1658650499",
+    "title": "Snooze",
+    "artist": "SZA",
+    "album": "SOS",
+    "artwork": "./artwork/1658650499.jpg",
+    "src": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b3/9b/ca/b39bca57-2627-1aec-77af-cbf551205394/mzaf_4430383240210492712.plus.aac.p.m4a",
+    "duration": 30,
+    "fullDuration": 202,
+    "source": "preview",
+    "genre": "R&B/Soul",
+    "year": "2022",
+    "url": "https://music.apple.com/us/album/snooze/1658650093?i=1658650499&uo=4",
+    "colors": [
+      "#182c4a",
+      "#335175",
+      "#a6bdcf",
+      "#172139"
+    ]
+  },
+  {
+    "id": "1122782281",
+    "title": "Sparks",
+    "artist": "Coldplay",
+    "album": "Parachutes",
+    "artwork": "./artwork/1122782281.jpg",
+    "src": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/47/db/ce/47dbce82-d89c-0897-0da7-26d06ae7e2f2/mzaf_14852507599380441353.plus.aac.p.m4a",
+    "duration": 30,
+    "fullDuration": 227,
+    "source": "preview",
+    "genre": "Alternative",
+    "year": "2000",
+    "url": "https://music.apple.com/us/album/sparks/1122782080?i=1122782281&uo=4",
+    "colors": [
+      "#c48336",
+      "#eac557",
+      "#77682a",
+      "#403b21"
+    ]
+  },
+  {
+    "id": "1682357121",
+    "title": "From The Start",
+    "artist": "Laufey",
+    "album": "From The Start - Single",
+    "artwork": "./artwork/1682357121.jpg",
+    "src": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b0/8c/e1/b08ce131-3860-fdbd-43a9-dc4bf1ec78f8/mzaf_18185086236351287888.plus.aac.p.m4a",
+    "duration": 30,
+    "fullDuration": 170,
+    "source": "preview",
+    "genre": "Jazz",
+    "year": "2023",
+    "url": "https://music.apple.com/us/album/from-the-start/1682357010?i=1682357121&uo=4",
+    "colors": [
+      "#39291e",
+      "#765c40",
+      "#bfa67c",
+      "#453b36"
+    ]
+  },
+  {
+    "id": "617154362",
+    "title": "Instant Crush",
+    "artist": "Daft Punk & Julian Casablancas",
+    "album": "Random Access Memories",
+    "artwork": "./artwork/617154362.jpg",
+    "src": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/dc/1e/c2/dc1ec21b-96a0-470c-ee89-2b09346fa847/mzaf_7827098614541126525.plus.aac.p.m4a",
+    "duration": 30,
+    "fullDuration": 338,
+    "source": "preview",
+    "genre": "Pop",
+    "year": "2013",
+    "url": "https://music.apple.com/us/album/instant-crush/617154241?i=617154362&uo=4",
+    "colors": [
+      "#332b30",
+      "#9e7b45",
+      "#cbad76",
+      "#1a2835"
+    ]
+  }
+]

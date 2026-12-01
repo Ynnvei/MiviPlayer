@@ -1,0 +1,60 @@
+const { scoreCandidate, cleanArtist } = require('./media-assets.cjs')
+const artworkURL = artwork => {
+  if (typeof artwork?.url !== 'string') return ''
+  const longest = Math.max(Number(artwork.width) || 0, Number(artwork.height) || 0)
+  const width = longest && artwork.width > 0 && artwork.height > 0 ? Math.max(1, Math.round(1200 * artwork.width / longest)) : 1200
+  const height = longest && artwork.width > 0 && artwork.height > 0 ? Math.max(1, Math.round(1200 * artwork.height / longest)) : 1200
+  return artwork.url.replace(/\{w\}/g, String(width)).replace(/\{h\}/g, String(height)).replace(/\{f\}/g, 'jpg').replace(/\{c\}/g, 'bb')
+}
+const hasTimedLyrics = text => typeof text === 'string' && !/itunes:timing\s*=\s*["'](?:None|Untimed)["']/i.test(text) && /<(?:\w+:)?p\b[^>]*\bbegin\s*=\s*["'][^"']+["']/i.test(text)
+function motionURL(editorial) {
+  for (const key of ['motionSquareVideo1x1', 'motionDetailSquare', 'motionSquareVideo', 'motionDetailTall']) {
+    const item = editorial?.[key]
+    const value = typeof item?.video === 'string' ? item.video : item?.video?.url || item?.url
+    if (typeof value === 'string' && value.startsWith('https://')) return value
+  }
+  return ''
+}
+module.exports = function createAppleResourceProvider(account) {
+  let storefront = '', generation
+  return async (query, signal, chosen) => {
+    const state = await account.status()
+    if (!state.authorized) return { appleStatus: 'not-connected' }
+    if (generation !== state.generation) { storefront = ''; generation = state.generation }
+    if (state.subscription === false) return { appleStatus: 'subscription-required' }
+    const read = async (url, options) => { if (signal.aborted) throw new Error('cancelled'); const result = await account.api(url, options); if (signal.aborted) throw new Error('cancelled'); return result }
+    try {
+      // Storefront comes from the authorized account, never from UI language.
+      if (!storefront) { const data = await read('/v1/me/storefront'); storefront = data?.data?.[0]?.id || '' }
+      if (!/^[a-z]{2}$/.test(storefront)) return { appleStatus: 'storefront-unavailable' }
+      const root = `/v1/catalog/${storefront}`
+      const result = await read(`${root}/search`, { term: `${query.title} ${cleanArtist(query.artist)}`, types: 'songs', limit: 25 })
+      const candidates = (result?.results?.songs?.data || []).map(song => {
+        const a = song.attributes || {}
+        return scoreCandidate(query, { provider: 'apple', id: song.id, title: a.name || '', artist: a.artistName || '', album: a.albumName || '', duration: (a.durationInMillis || 0) / 1000, artwork: artworkURL(a.artwork) })
+      }).sort((a, b) => b.score - a.score)
+      const matched = chosen?.provider === 'apple' ? candidates.find(item => item.id === chosen.id) : candidates.find(item => item.compatible)
+      if (!matched) return { appleStatus: 'not-found', candidates }
+      const song = (await read(`${root}/songs/${matched.id}`, { include: 'albums', extend: 'editorialVideo' }))?.data?.[0]
+      const albumId = song?.relationships?.albums?.data?.[0]?.id
+      const [lyricsResult, albumResult] = await Promise.allSettled([
+        read(`${root}/songs/${matched.id}/lyrics`),
+        albumId ? read(`${root}/albums/${albumId}`, { extend: 'editorialVideo' }) : Promise.resolve(null),
+      ])
+      const album = albumResult.status === 'fulfilled' ? albumResult.value?.data?.[0] : null
+      const ttml = lyricsResult.status === 'fulfilled' ? lyricsResult.value?.data?.[0]?.attributes?.ttml : ''
+      const timed = hasTimedLyrics(ttml)
+      return {
+        appleStatus: timed ? 'ready' : ttml ? 'no-timed-lyrics' : lyricsResult.status === 'rejected' ? String(lyricsResult.reason?.message || 'request-failed') : 'no-lyrics',
+        text: timed ? ttml : '', format: 'ttml', provider: 'Apple Music', matched, candidates,
+        composerName: song?.attributes?.composerName || '',
+        artworkUrl: artworkURL(album?.attributes?.artwork || song?.attributes?.artwork) || matched.artwork,
+        video: motionURL(album?.attributes?.editorialVideo) || motionURL(song?.attributes?.editorialVideo),
+        storefront,
+      }
+    } catch (error) { return { appleStatus: error.message || 'request-failed' } }
+  }
+}
+module.exports.artworkURL = artworkURL
+module.exports.motionURL = motionURL
+module.exports.hasTimedLyrics = hasTimedLyrics

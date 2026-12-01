@@ -1,0 +1,18 @@
+{
+  "latin": [
+    {
+      "familyName": "SF Pro",
+      "postScriptName": "SFPro",
+      "isCustomFont": false,
+      "glyphCount": 11
+    }
+  ],
+  "chinese": [
+    {
+      "familyName": "PingFang SC",
+      "postScriptName": "PingFangSC-Medium",
+      "isCustomFont": true,
+      "glyphCount": 5
+    }
+  ]
+}

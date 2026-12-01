@@ -1,0 +1,6 @@
+const fs = require('node:fs')
+const path = require('node:path')
+require('esbuild').buildSync({ entryPoints: [path.join(__dirname, 'chinese-converter-entry.mjs')], outfile: path.join(__dirname, '../electron/chinese-normalize.cjs'), platform: 'node', format: 'cjs', bundle: true, minify: true, legalComments: 'inline', banner: { js: '// Generated from OpenCC-JS. Original notices: THIRD-PARTY-OpenCC.txt.' } })
+const root = path.resolve(path.dirname(require.resolve('opencc-js/t2cn')), '../..')
+const notices = ['LICENSE', 'THIRD_PARTY_LICENSES.md', 'LICENSES/Apache-2.0.txt'].map(file => fs.readFileSync(path.join(root, file), 'utf8'))
+fs.writeFileSync(path.join(__dirname, '../electron/THIRD-PARTY-OpenCC.txt'), notices.join('\n\n'))

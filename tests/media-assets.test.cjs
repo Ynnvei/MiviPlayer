@@ -1,0 +1,224 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const createAssets = require('../electron/media-assets.cjs')
+const { cleanArtist, scoreCandidate } = createAssets
+const query = { title: 'Fixture Song', artist: 'Fixture Artist', album: 'Fixture Album', duration: 180 }
+const json = value => new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' } })
+function fixture(overrides = {}) {
+  const calls = []
+  const fetcher = async (url, options) => {
+    calls.push(String(url))
+    if (options.signal?.aborted) throw new Error('aborted')
+    if (overrides.fetch) { const value = await overrides.fetch(String(url), options); if (value) return value }
+    if (url.includes('itunes.apple.com/search')) return json({ results: [{ trackId: 123, trackName: query.title, artistName: query.artist, collectionName: query.album, trackTimeMillis: 180000, artworkUrl100: 'https://artwork.invalid/100x100bb.jpg' }] })
+    if (url.includes('/api/search/get/web')) return json({ result: { songs: [{ id: 456, name: query.title, artists: [{ name: query.artist }], album: { name: query.album }, duration: 180000 }] } })
+    if (url.includes('/client_search_cp')) return json({ data: { song: { list: [] } } })
+    if (url.includes('artwork.invalid')) return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } })
+    if (url.includes('/api/song/lyric')) return json({ lrc: { lyric: '[00:01.00]line' } })
+    if (url.includes('lrclib.net/api/get')) return json({ syncedLyrics: '[00:01.00]fallback' })
+    return new Response('', { status: 404 })
+  }
+  return { service: createAssets(fetcher), calls }
+}
+test('cleans channel taglines before matching and rejects a different recording', () => {
+  assert.equal(cleanArtist('Charli xcx — Music, Fashion, Film'), 'Charli xcx')
+  assert.equal(cleanArtist('Artist - Topic'), 'Artist')
+  assert.equal(scoreCandidate(query, { ...query, title: 'Fixture Song (Live)' }).compatible, false)
+  assert.equal(scoreCandidate(query, { ...query, artist: 'Different Singer' }).compatible, false)
+  assert.equal(scoreCandidate(query, { ...query, duration: 230 }).compatible, false)
+  assert.equal(scoreCandidate(query, { ...query }).compatible, true)
+})
+test('cover and lyrics share searches and resolve even when TTML is missing', async () => {
+  const { service, calls } = fixture()
+  try {
+    const [cover, lyrics] = await Promise.all(['cover', 'lyrics'].map(kind => service.lookup(kind, { requestId: 'song-a', query })))
+    assert.match(cover.artwork, /^data:image\/jpeg;base64,/)
+    assert.equal(lyrics.provider, '网易云音乐')
+    assert.equal(calls.filter(url => url.includes('itunes.apple.com/search')).length, 1)
+    assert.equal(calls.filter(url => url.includes('/api/search/get/web')).length, 1)
+    assert.ok(calls.some(url => url.endsWith('1200x1200bb.jpg')), 'Both dimensions request high resolution')
+  } finally { service.close() }
+})
+test('a verified AMLL match takes priority over ordinary LRC', async () => {
+  const { service } = fixture({ fetch: async url => url.includes('/am-lyrics/123.ttml') ? new Response('<tt xmlns="http://www.w3.org/ns/ttml"><body><p begin="1s" end="2s"><span begin="1s" end="2s">Word</span></p></body></tt>') : null })
+  try {
+    const result = await service.lookup('lyrics', { requestId: 'word-song', query })
+    assert.equal(result.provider, 'AMLL TTML DB'); assert.equal(result.format, 'ttml')
+  } finally { service.close() }
+})
+test('failed exact LRCLIB lookup searches normalized metadata instead', async () => {
+  const { service } = fixture({ fetch: async url => {
+    if (url.includes('itunes.apple.com/search') || url.includes('/api/search/get/web') || url.includes('/client_search_cp') || url.includes('lrclib.net/api/get')) return new Response('', { status: 404 })
+    if (url.includes('lrclib.net/api/search')) return json([{ id: 1, trackName: query.title, artistName: query.artist, albumName: query.album, duration: 180, syncedLyrics: '[00:02.00]found' }])
+  } })
+  try {
+    const result = await service.lookup('lyrics', { requestId: 'fallback-song', query })
+    assert.equal(result.provider, 'LRCLIB'); assert.match(result.text, /found/)
+  } finally { service.close() }
+})
+test('cancelling an old song aborts its outstanding requests', async () => {
+  let aborted = 0
+  const service = createAssets((_url, { signal }) => new Promise((_resolve, reject) => {
+    signal.addEventListener('abort', () => { aborted++; reject(new Error('cancelled')) }, { once: true })
+  }))
+  try {
+    const pending = service.lookup('cover', { requestId: 'old-song', query })
+    await service.lookup('cancel', { requestId: 'old-song' })
+    await assert.rejects(pending, /cancelled/)
+    assert.equal(aborted, 3)
+  } finally { service.close() }
+})
+
+test('authorized Apple TTML and motion artwork take priority over community resources', async () => {
+  const service = createAssets(async () => new Response('', { status: 404 }), { apple: async () => ({ provider: 'Apple Music', text: '<tt><body><p>Official</p></body></tt>', format: 'ttml', video: 'https://mvod.itunes.apple.com/motion.m3u8', appleStatus: 'ready', candidates: [] }) })
+  try {
+    const [lyrics, cover] = await Promise.all(['lyrics', 'cover'].map(kind => service.lookup(kind, { requestId: 'official', query })))
+    assert.equal(lyrics.provider, 'Apple Music'); assert.match(lyrics.text, /Official/)
+    assert.equal(cover.video, 'https://mvod.itunes.apple.com/motion.m3u8')
+  } finally { service.close() }
+})
+
+test('decoded thumbnail dimensions cannot masquerade as a high resolution cover', async () => {
+  const service = createAssets(async url => {
+    if (url.includes('itunes.apple.com/search')) return json({ results: [1, 2].map(id => ({ trackId: id, trackName: query.title, artistName: query.artist, collectionName: query.album, trackTimeMillis: 180000, artworkUrl100: `https://artwork.invalid/${id}/100x100bb.jpg` })) })
+    if (url.includes('artwork.invalid')) return new Response(new Uint8Array([url.includes('/1/') ? 1 : 2]), { headers: { 'content-type': 'image/jpeg' } })
+    return new Response('', { status: 404 })
+  }, { imageSize: bytes => ({ width: bytes[0] === 1 ? 100 : 1200, height: bytes[0] === 1 ? 100 : 1200 }) })
+  try {
+    const result = await service.lookup('cover', { requestId: 'decoded-size', query })
+    assert.equal(result.matched.id, '2'); assert.equal(result.width, 1200)
+  } finally { service.close() }
+})
+
+test('Apple lyrics are first for every playback app and the chosen fallback applies when Apple is unavailable', async () => {
+  let appleCalls = 0, officialAvailable = true
+  const service = createAssets(async url => {
+    if (url.includes('itunes.apple.com')) return json({ results: [] })
+    if (url.includes('/client_search_cp')) return json({ data: { song: { list: [{ songmid: 'qq-id', songname: query.title, singer: [{ name: query.artist }], albumname: query.album, interval: 180 }] } } })
+    if (url.includes('/api/search/get/web')) return json({ result: { songs: [{ id: 456, name: query.title, artists: [{ name: query.artist }], album: { name: query.album }, duration: 180000 }] } })
+    if (url.includes('fcg_query_lyric_new')) return json({ lyric: '[00:01]QQ优先' })
+    if (url.includes('/api/song/lyric')) return json({ lrc: { lyric: '[00:01]网易云备选' } })
+    return new Response('', { status: 404 })
+  }, { apple: async () => { appleCalls++; return officialAvailable ? { text: '<tt><body><p begin="0s">Apple</p></body></tt>', provider: 'Apple Music' } : { appleStatus: 'no-lyrics' } } })
+  try {
+    const result = await service.lookup('lyrics', { requestId: 'spotify-policy', query, playbackSource: 'Spotify.exe', lyricSource: 'auto' })
+    assert.equal(result.provider, 'Apple Music'); assert.equal(appleCalls, 1)
+    assert.equal(result.lyricPolicy, 'apple-first:auto:qq')
+    for (const source of ['QQMusic.exe', 'cloudmusic.exe']) {
+      const other = await service.lookup('lyrics', { requestId: source, query, playbackSource: source, lyricSource: 'auto' })
+      assert.equal(other.provider, 'Apple Music')
+    }
+    officialAvailable = false
+    const switched = await service.lookup('lyrics', { requestId: 'switched-policy', query, playbackSource: 'Spotify.exe', lyricSource: 'netease', candidate: { provider: 'qq', id: 'qq-id' } })
+    assert.equal(switched.provider, '网易云音乐', 'A selection from a different provider cannot override the new manual source')
+  } finally { service.close() }
+})
+
+test('Apple overrides a fallback preference and legacy motion-only callers can retain their poster', async () => {
+  let appleCalls = 0
+  const service = createAssets(async url => {
+    if (url.includes('/api/search/get/web')) return json({ result: { songs: [{ id: 456, name: query.title, artists: [{ name: query.artist }], album: { name: query.album }, duration: 180000 }] } })
+    if (url.includes('/api/song/lyric')) return json({ lrc: { lyric: '[00:01]网易云选择' } })
+    return new Response('', { status: 404 })
+  }, { apple: async () => { appleCalls++; return { text: '<tt><body><p begin="0s">Apple</p></body></tt>', provider: 'Apple Music', video: 'https://mvod.itunes.apple.com/motion.m3u8', artworkUrl: 'https://artwork.invalid/image.jpg' } } })
+  try {
+    const payload = { requestId: 'manual-netease', query, playbackSource: 'AppleMusic', lyricSource: 'netease' }
+    const lyrics = await service.lookup('lyrics', payload)
+    assert.equal(lyrics.provider, 'Apple Music'); assert.equal(appleCalls, 1)
+    const motion = await service.lookup('cover', { ...payload, motionOnly: true })
+    assert.equal(motion.video, 'https://mvod.itunes.apple.com/motion.m3u8')
+    assert.equal(motion.artwork, undefined); assert.equal(appleCalls, 1)
+  } finally { service.close() }
+})
+
+test('shipping native scripts contain no window-activation or UI-invocation fallback', () => {
+  const fs = require('node:fs'), path = require('node:path')
+  for (const name of ['media-session.ps1','apple-background-seek.ps1']) {
+    const script = fs.readFileSync(path.join(__dirname, '../electron', name), 'utf8')
+    assert.doesNotMatch(script, /SetForegroundWindow|BringWindowToTop|SendInput|SetCursorPos|ShowWindow|InvokePattern|TogglePattern|SetFocus/)
+  }
+})
+
+test('an unavailable preferred Apple source falls back automatically and NetEase auto still uses NetEase first', async () => {
+  let publicCalls = 0
+  const service = createAssets(async url => {
+    publicCalls++
+    if (url.includes('/api/search/get/web')) return json({ result: { songs: [{ id: 456, name: query.title, artists: [{ name: query.artist }], album: { name: query.album }, duration: 180000 }] } })
+    if (url.includes('/api/song/lyric')) return json({ lrc: { lyric: '[00:01]网易云优先' } })
+    return new Response('', { status: 404 })
+  }, { apple: async () => ({ appleStatus: 'not-connected' }) })
+  try {
+    const manual = await service.lookup('lyrics', { requestId: 'apple-only', query, lyricSource: 'apple', playbackSource: 'Spotify' })
+    assert.equal(manual.provider, '网易云音乐'); assert.ok(publicCalls > 0)
+    const automatic = await service.lookup('lyrics', { requestId: 'native-netease', query, lyricSource: 'auto', playbackSource: 'cloudmusic.exe' })
+    assert.equal(automatic.provider, '网易云音乐'); assert.equal(automatic.lyricPolicy, 'apple-first:auto:netease')
+  } finally { service.close() }
+})
+
+test('traditional artist names and synonymous live tags match the actual live recording', () => {
+  const live = { title: '秋天蒙太奇 - 時間的歌巡迴演唱會 Live', artist: '陳綺貞', album: '時間的歌巡迴演唱會現場錄音', duration: 204.4 }
+  assert.equal(scoreCandidate(live, { title: '秋天蒙太奇 (Live)', artist: '陈绮贞', album: '时间的歌巡回演唱会现场录音', duration: 204 }).compatible, true)
+  assert.equal(scoreCandidate(live, { title: '秋天蒙太奇', artist: '陈绮贞', album: '太阳', duration: 253 }).compatible, false)
+})
+
+test('every provider can lead the custom order while covers independently keep Apple motion', async () => {
+  const service = createAssets(async url => {
+    if (url.includes('itunes.apple.com/search')) return json({ results: [] })
+    if (url.includes('/client_search_cp')) return json({ data: { song: { list: [{ songmid: 'qq-id', songname: query.title, singer: [{ name: query.artist }], albumname: query.album, interval: 180 }] } } })
+    if (url.includes('/api/search/get/web')) return json({ result: { songs: [{ id: 456, name: query.title, artists: [{ name: query.artist }], album: { name: query.album }, duration: 180000 }] } })
+    if (url.includes('fcg_query_lyric_new')) return json({ lyric: '[00:01]QQ' })
+    if (url.includes('/api/song/lyric')) return json({ lrc: { lyric: '[00:01]NetEase' } })
+    if (url.endsWith('.ttml')) return new Response('<tt><body><p begin="1s" end="2s">AMLL</p></body></tt>')
+    if (url.includes('lrclib.net/api/get')) return json({ syncedLyrics: '[00:01]LRCLIB' })
+    return new Response('', { status: 404 })
+  }, { apple: async () => ({ text: '[00:01]Apple', provider: 'Apple Music', video: 'https://mvod.itunes.apple.com/motion.m3u8' }) })
+  const providers = { apple: 'Apple Music', qq: 'QQ 音乐', netease: '网易云音乐', amll: 'AMLL TTML DB', lrclib: 'LRCLIB' }
+  try {
+    for (const first of Object.keys(providers)) {
+      const lyricPriority = [first, ...Object.keys(providers).filter(source => source !== first)]
+      const payload = { requestId: `ordered-${first}`, query, lyricPriority, candidate: { provider: 'qq', id: 'qq-id' } }
+      const result = await service.lookup('lyrics', payload)
+      assert.equal(result.provider, providers[first])
+      assert.equal(result.lyricPolicy, `priority-v1:${lyricPriority.join(',')}`)
+      const cover = await service.lookup('cover', payload)
+      assert.equal(cover.provider, 'Apple Music'); assert.match(cover.video, /motion/)
+    }
+  } finally { service.close() }
+})
+
+test('missing and failed lyric providers fall through in order without a lower provider winning early', async () => {
+  const attempts = []
+  const service = createAssets(async url => {
+    if (url.includes('/api/search/get/web')) return json({ result: { songs: [{ id: 456, name: query.title, artists: [{ name: query.artist }], album: { name: query.album }, duration: 180000 }] } })
+    if (url.includes('/client_search_cp')) return json({ data: { song: { list: [{ songmid: 'qq-id', songname: query.title, singer: [{ name: query.artist }], albumname: query.album, interval: 180 }] } } })
+    if (url.includes('/api/song/lyric')) { attempts.push('netease'); return json({ lrc: {} }) }
+    if (url.includes('fcg_query_lyric_new')) { attempts.push('qq'); throw new Error('network failure') }
+    if (url.includes('lrclib.net')) { attempts.push('lrclib'); return json({ syncedLyrics: '[00:01]Later public lyrics' }) }
+    return new Response('', { status: 404 })
+  }, { apple: async () => { attempts.push('apple'); return { text: '[00:01]Official fallback', provider: 'Apple Music' } } })
+  try {
+    const result = await service.lookup('lyrics', { requestId: 'ordered-failure', query, lyricPriority: ['netease', 'qq', 'apple', 'lrclib', 'amll'] })
+    assert.equal(result.provider, 'Apple Music')
+    assert.deepEqual(attempts, ['netease', 'qq', 'apple'])
+    await assert.rejects(service.lookup('lyrics', { requestId: 'invalid-order', query, lyricPriority: ['apple', 'apple', 'qq', 'netease', 'lrclib'] }), /invalid-lyric-priority/)
+  } finally { service.close() }
+})
+
+test('lyrics replies contain only original text when providers include auxiliary language data', async () => {
+  const { service, calls } = fixture({ fetch: async url => {
+    if (url.includes('/client_search_cp')) return json({ data: { song: { list: [{ songmid: 'qq-id', songname: query.title, singer: [{ name: query.artist }], albumname: query.album, interval: 180 }] } } })
+    if (url.includes('/api/song/lyric')) return json({ lrc: { lyric: '[00:01]Original NetEase' }, tlyric: { lyric: '[00:01]Must not return' } })
+    if (url.includes('fcg_query_lyric_new')) return json({ lyric: '[00:01]Original QQ', trans: '[00:01]Must not return' })
+  } })
+  try {
+    for (const first of ['qq', 'netease']) {
+      const result = await service.lookup('lyrics', { requestId: `original-${first}`, query, lyricPriority: [first, ...['apple', 'amll', 'qq', 'netease', 'lrclib'].filter(source => source !== first)] })
+      assert.match(result.text, /Original/)
+      assert.equal(Object.hasOwn(result, 'translation'), false)
+      assert.equal(JSON.stringify(result).includes('Must not return'), false)
+    }
+    const endpoint = new URL(calls.find(url => url.includes('/api/song/lyric')))
+    assert.equal(endpoint.searchParams.has('tv'), false)
+    assert.equal(endpoint.searchParams.has('kv'), false)
+  } finally { service.close() }
+})
