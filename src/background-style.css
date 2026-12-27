@@ -1,0 +1,14 @@
+.background-style-picker{padding:10px 5px 12px;border-top:1px solid #24304312;color:#343842}
+.background-style-picker>span{display:block;margin-bottom:9px;font-size:12px}
+.background-style-picker>div{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.background-style-picker>div>button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:7px 9px;border:1px solid #29334416;border-radius:10px;background:#fff8;color:inherit;font-size:12px;cursor:pointer}
+.background-style-picker>div>button[aria-checked=true]{color:#171717;background:#1111110b;border-color:#11111144}
+.background-style-picker>div>button:focus-visible{outline:2px solid #171717;outline-offset:2px}
+.artwork-background[data-renderer^=amll] canvas{filter:none}
+.artwork-background[data-renderer^=amll]::after{opacity:0}
+.background-style-picker > div > button { border-radius: 999px; min-height: 36px; font-size: 13px; }
+.background-style-picker > div > button[aria-checked=true] { background: #222; color: #fff; border-color: #222; }
+.background-style-picker > div > button:not([aria-checked=true]):hover { background: #0001; }
+.word-lyrics-option { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 5px 12px; font-size:13px; }
+.word-lyrics-option small { display:block; color:#595959; margin-top:4px; font-size:11px; line-height:1.4; }
+.word-lyrics-option input { flex:none; }

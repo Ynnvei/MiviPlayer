@@ -121,7 +121,8 @@ async function pageOperation(request) {
     );
     return {
       error:
-        code === 401 || code === 403 ? "permission-denied" : "request-failed",
+        code === 404 && request.kind === "api" ? "not-found" :
+          code === 401 || code === 403 ? "permission-denied" : "request-failed",
     };
   }
 }

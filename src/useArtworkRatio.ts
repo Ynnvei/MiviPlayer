@@ -20,5 +20,5 @@ export function useArtworkRatio(artwork: string, video?: string) {
   const videoSize = useCallback((width: number, height: number) => {
     if (active.current === identity && width > 0 && height > 0) setSize({ identity, ratio: width / height, video: true })
   }, [identity])
-  return { ratio: size.identity === identity ? size.ratio : 1, videoSize }
+  return { ratio: size.ratio, videoSize }
 }

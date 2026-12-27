@@ -7,9 +7,10 @@
     <title>MiviPlayer · 全屏歌词</title>
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js-cdn.music.apple.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; frame-src https://*.apple.com https://*.mzstatic.com; font-src 'self' data:; worker-src 'self' blob:;" />
+    <link rel="stylesheet" href="/src/boot.css" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot-screen" role="status" aria-label="MiviPlayer 启动加载"><i></i><strong>MiviPlayer</strong><p>正在准备你的音乐…</p></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

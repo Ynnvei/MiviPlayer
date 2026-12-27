@@ -1,53 +1,65 @@
-// Build a self-contained sharing ZIP from the most recent verified release.
-// Only this explicit list is copied; the live app profile is never read.
-const fs = require('node:fs')
-const path = require('node:path')
-const crypto = require('node:crypto')
-const { execFileSync } = require('node:child_process')
-const asar = require('@electron/asar')
-const root = path.resolve(__dirname, '..')
-const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
-const release = path.join(root, 'release')
-const artifact = fs.readFileSync(path.join(release, 'current-release.txt'), 'utf8').trim()
-if (path.basename(artifact) !== artifact || !artifact.startsWith(`MiviPlayer-${pkg.version}-`) || !artifact.endsWith('.exe')) throw new Error('Build the matching MiviPlayer release first')
-const source = path.join(release, artifact)
-const archive = path.join(release, 'win-unpacked/resources/app.asar')
-const packed = JSON.parse(asar.extractFile(archive, 'package.json').toString('utf8'))
-if (packed.name !== 'miviplayer' || packed.version !== pkg.version || pkg.build.productName !== 'MiviPlayer') throw new Error('Packaged name/version mismatch')
-const entries = asar.listPackage(archive)
-const forbidden = /(?:^|[\\/])(?:\.env(?:\.[^\\/]*)?|Cookies|IndexedDB|Local Storage|Partitions|apple-resources-enabled\.json|_work|screenshots|tests|CLIENT-NOTES\.md|APPLE-SEEK-RESEARCH\.md)(?:[\\/]|$)/i
-if (entries.some(entry => forbidden.test(entry))) throw new Error('Unexpected personal/development data in app archive')
-if (entries.some(entry => /[\\/]afterglow\.(wav|webm|svg)$/i.test(entry))) throw new Error('Retired demo media must not be shipped')
-const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
-const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
-const name = `MiviPlayer-${pkg.version}-Windows-x64`
-const container = path.join(release, 'share', stamp)
-const staging = path.join(container, name)
-fs.mkdirSync(staging, { recursive: true })
-fs.copyFileSync(source, path.join(staging, 'MiviPlayer.exe'))
-const guide = fs.readFileSync(path.join(root, 'README-SHARE.txt'), 'utf8').replaceAll('{{version}}', pkg.version).replace(/\r?\n/g, '\r\n')
-fs.writeFileSync(path.join(staging, '使用说明.txt'), '\ufeff' + guide)
-const licenses = path.join(staging, 'licenses'); fs.mkdirSync(licenses)
-for (const [input, output] of [
-  ['LICENSE', 'LICENSE-MiviPlayer.txt'],
-  ['THIRD-PARTY-NOTICES.txt', 'THIRD-PARTY-NOTICES.txt'],
-  ['electron/THIRD-PARTY-OpenCC.txt', 'LICENSE-OpenCC.txt'],
-  ['public/fonts/README.txt', 'FONT-NOTICE.txt'],
-  ['node_modules/react/LICENSE', 'LICENSE-React.txt'],
-  ['node_modules/react-dom/LICENSE', 'LICENSE-ReactDOM.txt'],
-  ['node_modules/scheduler/LICENSE', 'LICENSE-Scheduler.txt'],
-  ['node_modules/lucide-react/LICENSE', 'LICENSE-Lucide.txt'],
-  ['node_modules/hls.js/LICENSE', 'LICENSE-hls.js.txt'],
-  ['release/win-unpacked/LICENSE.electron.txt', 'LICENSE-Electron.txt'],
-  ['release/win-unpacked/LICENSES.chromium.html', 'LICENSES-Chromium.html'],
-]) fs.copyFileSync(path.join(root, input), path.join(licenses, output))
-fs.writeFileSync(path.join(staging, 'SHA256.txt'), hash(path.join(staging, 'MiviPlayer.exe')) + '  MiviPlayer.exe\r\n', 'ascii')
-const desktop = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; [Environment]::GetFolderPath("Desktop")'], { encoding: 'utf8', windowsHide: true }).trim()
-let zip = path.join(desktop, `${name}.zip`)
-for (let index = 2; fs.existsSync(zip); index++) zip = path.join(desktop, `${name}-${index}.zip`)
-const command = '$ErrorActionPreference="Stop"; $ProgressPreference="SilentlyContinue"; Compress-Archive -LiteralPath $env:MIVI_SHARE_STAGING -DestinationPath $env:MIVI_SHARE_ZIP -CompressionLevel Optimal'
-execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(command, 'utf16le').toString('base64')], { env: { ...process.env, MIVI_SHARE_STAGING: staging, MIVI_SHARE_ZIP: zip }, windowsHide: true, stdio: 'inherit' })
-if (hash(source) !== hash(path.join(staging, 'MiviPlayer.exe'))) throw new Error('Portable copy checksum mismatch')
-const report = { name: pkg.build.productName, version: pkg.version, source, staging, zip, exeBytes: fs.statSync(source).size, exeSHA256: hash(source), zipBytes: fs.statSync(zip).size, zipSHA256: hash(zip), personalDataIncluded: false }
-fs.writeFileSync(path.join(release, 'share-release.json'), JSON.stringify(report, null, 2))
-console.log(JSON.stringify(report, null, 2))
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { audit } = require('./audit-release-privacy.cjs');
+
+const root = path.resolve(__dirname, '..');
+execFileSync(process.execPath, [path.join(__dirname, 'verify-client-package.cjs')], {
+  cwd: root, stdio: 'inherit', windowsHide: true,
+});
+const info = require('../docs/verification/package-integrity.json');
+const name = `MiviPlayer-${info.version}-Windows-x64`;
+const output = path.join(root, '..', name + '-纯净版.zip');
+if (fs.existsSync(output)) throw new Error('The sharing ZIP already exists; inspect it before replacing it.');
+
+const runtime = path.join(root, info.runtimeDir);
+const rulesIndex = process.argv.indexOf('--private-rules');
+const privacy = audit(runtime, rulesIndex >= 0 ? process.argv[rulesIndex + 1] : undefined);
+if (privacy.result !== 'PASS') throw new Error('Release privacy audit failed: ' + JSON.stringify(privacy.issues));
+
+const source = `licenses/MiviPlayer-${info.version}-Corresponding-Source.zip`;
+if (!fs.existsSync(path.join(root, source))) throw new Error('Build the matching corresponding source archive first.');
+const noticeFiles = {
+  [source]: path.join(root, source),
+  'licenses/LICENSE.txt': path.join(root, 'LICENSE'),
+  'licenses/THIRD-PARTY-NOTICES.txt': path.join(root, 'THIRD-PARTY-NOTICES.txt'),
+  'licenses/LICENSE-AMLL-AGPL-3.0.txt': path.join(root, 'licenses/LICENSE-AMLL-AGPL-3.0.txt'),
+  'licenses/FONT-NOTICE.txt': path.join(root, 'licenses/baseline/FONT-NOTICE.txt'),
+};
+const guide = [
+  `MiviPlayer ${info.version} — Windows x64 纯净版`,
+  '',
+  '完整解压并保留文件夹，在其中双击 MiviPlayer.exe。运行不需要 Node.js。',
+  '点击连接 Apple Music，在 Apple 官方窗口完成登录。完整曲目播放需要有效订阅与系统 Microsoft Edge。',
+  '在「账户与设置」可切换 macOS 或 iPad 播放器样式。',
+  '压缩包不含账号、登录会话、个人缓存、播放记录或个人设置。',
+  '对应源码、授权与第三方声明在 licenses 文件夹中，SHA256.txt 可校验主程序。',
+  '',
+].join('\r\n');
+
+const zip = JSON.parse(execFileSync('python', ['-X', 'utf8', path.join(__dirname, 'package-share-zip.py')], {
+  cwd: root, windowsHide: true, encoding: 'utf8',
+  input: JSON.stringify({
+    runtime, output, name, runtimeFiles: info.runtimeFiles, noticeFiles,
+    textFiles: {
+      '使用说明.txt': '\ufeff' + guide,
+      'SHA256.txt': info.runtimeEXESHA256 + '  MiviPlayer.exe\r\n',
+      'PRIVACY-AUDIT.json': JSON.stringify(privacy, null, 2),
+    },
+  }),
+}));
+
+const report = {
+  result: 'PASS',
+  version: info.version,
+  archive: path.basename(output),
+  archiveBytes: zip.bytes,
+  archiveSHA256: zip.sha256,
+  executableSHA256: info.runtimeEXESHA256,
+  directRuntime: true,
+  privacyVerified: true,
+  personalDataIncluded: false,
+};
+fs.writeFileSync(path.join(root, 'docs/verification/clean-software-privacy.json'), JSON.stringify(privacy, null, 2));
+fs.writeFileSync(path.join(root, 'docs/verification/share-release.json'), JSON.stringify(report, null, 2));
+console.log(JSON.stringify(report, null, 2));

@@ -1,27 +1,11 @@
 {
   "name": "miviplayer",
-  "version": "1.0.3",
+  "version": "1.1.40",
   "private": true,
-  "description": "MiviPlayer - desktop lyrics and artwork companion",
+  "description": "MiviPlayer — Apple Music client with the original immersive lyrics experience",
   "main": "electron/main.cjs",
   "author": "MiviPlayer",
-  "license": "MIT",
-  "homepage": "https://github.com/Ynnvei/MiviPlayer#readme",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Ynnvei/MiviPlayer.git"
-  },
-  "bugs": {
-    "url": "https://github.com/Ynnvei/MiviPlayer/issues"
-  },
-  "keywords": [
-    "lyrics",
-    "music-player",
-    "apple-music",
-    "electron",
-    "desktop",
-    "windows"
-  ],
+  "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
@@ -30,62 +14,83 @@
     "desktop": "npm run build && electron .",
     "package:win": "node scripts/package-update.cjs",
     "test": "playwright test",
-    "package:share": "node scripts/package-share.cjs"
+    "package:share": "node scripts/package-share.cjs",
+    "test:unit": "node scripts/test-unit.cjs",
+    "prebuild": "node scripts/build-amll-background.cjs"
   },
   "dependencies": {
+    "@noble/ciphers": "1.3.0",
+    "@sonn-audio/node-airplay": "0.1.3",
+    "bonjour-service": "1.4.4",
+    "fft.js": "4.0.4",
     "hls.js": "^1.6.16",
+    "loopback-capture": "5.0.0",
     "lucide-react": "^0.468.0",
+    "onnxruntime-node": "1.20.1",
     "playwright-core": "^1.65.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@applemusic-like-lyrics/core": "0.7.2",
+    "@applemusic-like-lyrics/react-full": "0.6.0",
+    "@pixi/app": "^7.4.3",
+    "@pixi/core": "^7.4.3",
+    "@pixi/display": "^7.4.3",
+    "@pixi/filter-blur": "^7.4.3",
+    "@pixi/filter-bulge-pinch": "^5.1.1",
+    "@pixi/filter-color-matrix": "^7.4.3",
+    "@pixi/sprite": "^7.4.3",
+    "@pixi/unsafe-eval": "^7.4.3",
     "@playwright/test": "^1.51.0",
+    "@sglkc/kuromoji": "1.1.0",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "classnames": "2.5.1",
     "concurrently": "^9.1.2",
     "electron": "^35.0.0",
     "electron-builder": "^26.0.12",
+    "es-hangul": "2.4.0",
+    "framer-motion": "13.5.1",
+    "gl-matrix": "^4.0.0-beta.2",
     "opencc-js": "^1.4.2",
+    "pinyin-pro": "3.29.5",
+    "to-jyutping": "3.1.1",
     "typescript": "~5.7.2",
     "vite": "^6.1.0",
-    "wait-on": "^8.0.2"
+    "wait-on": "^8.0.2",
+    "wanakana": "5.3.1"
   },
   "build": {
-    "appId": "studio.mivi.player",
+    "appId": "studio.mivi.client",
     "productName": "MiviPlayer",
     "directories": {
       "output": "release"
     },
     "files": [
       "dist/**/*",
-      "electron/main.cjs",
-      "electron/preload.cjs",
-      "electron/system-media.cjs",
-      "electron/media-assets.cjs",
-      "electron/chinese-normalize.cjs",
-      "electron/THIRD-PARTY-OpenCC.txt",
-      "electron/apple-resource-session.cjs",
-      "electron/apple-resource-provider.cjs",
-      "electron/apple-page.cjs",
-      "electron/apple-api-policy.cjs",
-      "electron/apple-permissions.cjs",
-      "electron/media-session.ps1",
-      "electron/apple-background-seek.ps1",
+      "electron/**/*",
       "package.json",
-      "!node_modules/**",
       "LICENSE",
       "THIRD-PARTY-NOTICES.txt",
       "!dist/audio/afterglow.wav",
       "!dist/artwork/afterglow.webm",
-      "!dist/artwork/afterglow.svg"
+      "!dist/artwork/afterglow.svg",
+      "licenses/**/*",
+      "!node_modules/onnxruntime-node/bin/napi-v3/linux/**",
+      "!node_modules/onnxruntime-node/bin/napi-v3/darwin/**",
+      "!node_modules/onnxruntime-node/bin/napi-v3/win32/arm64/**"
     ],
     "asar": true,
     "asarUnpack": [
+      "electron/client/window.ps1",
       "electron/media-session.ps1",
-      "electron/apple-background-seek.ps1"
+      "electron/apple-background-seek.ps1",
+      "node_modules/loopback-capture/prebuilds/win32-x64/*.node",
+      "electron/karaoke/models/*.onnx",
+      "node_modules/onnxruntime-node/bin/napi-v3/win32/x64/*"
     ],
     "npmRebuild": false,
     "electronDist": "node_modules/electron/dist",

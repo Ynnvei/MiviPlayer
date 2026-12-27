@@ -10,7 +10,7 @@ export function normalizeLyricPriority(saved: unknown, legacy: LyricSource = 'au
     : legacy === 'qq' ? ['apple', 'qq', 'netease', 'amll', 'lrclib']
     : legacy === 'lrclib' ? ['apple', 'lrclib', 'qq', 'netease', 'amll'] : defaultLyricPriority
   const valid = Array.isArray(saved) ? saved.filter((value): value is LyricProvider => typeof value === 'string' && Object.hasOwn(lyricProviders, value)) : []
-  return [...new Set([...valid, ...fallback])]
+  return [...new Set<LyricProvider>(['apple', ...valid, ...fallback])]
 }
 
 export function lyricProviderRank(provider: string | undefined, order: LyricProvider[]) {

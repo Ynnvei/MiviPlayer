@@ -56,7 +56,7 @@ module.exports = function createAppleResourceSession({ parent, userData, isTest 
   }
   async function api(apiPath, options) {
     // Only the provider calls this. Account/library writes are not exposed.
-    if (!/^\/v1\/(?:me\/storefront|catalog\/[a-z]{2}\/(?:search|songs\/\d+(?:\/lyrics)?|albums\/\d+))$/.test(apiPath)) throw new Error('不允许的资源路径')
+    if (!/^\/v1\/(?:me\/storefront|catalog\/[a-z]{2}\/(?:search|songs\/\d+(?:\/(?:lyrics|syllable-lyrics))?|albums\/\d+))$/.test(apiPath)) throw new Error('不允许的资源路径')
     const request = validateAppleAPI({ path: apiPath, options })
     const result = await execute({ kind: 'api', ...request })
     if (result.error) throw new Error(result.error)

@@ -1,0 +1,21 @@
+{
+  "repository": "https://github.com/amll-dev/applemusic-like-lyrics",
+  "revision": "9db9236818464ce83f696ee9c5ff0e5395cb744a",
+  "license": "AGPL-3.0-only",
+  "originalSHA256": {
+    "interfaces.ts": "4cd06ce7012ea0166439e7ae2c0754d444eb9bda58209a877e3e8225e7864e08",
+    "utils/resource.ts": "4ea50778aa5ecedf50369d9b137a38e34b47da2c8b0b0a3feff61209d16de941",
+    "utils/clamp.ts": "716d909ed6fac5c360f7239232d5b790282f68d2006f6ab442610ed919a779ca",
+    "utils/canvas.ts": "aabb951724daf1f877ef64471a137ce716234006e11e4b4cc5274f3f83782159",
+    "bg-render/base.ts": "543159534093fcf67f68244cb12bed74b997aa414ecb176c52500bd18ddf95ba",
+    "bg-render/gl-program.ts": "2a6016b96f776d765f8149bd24385f1439caa9a442254dc80f5f3ef8e8c7aa2b",
+    "bg-render/img.ts": "dd7e01ffab35f88f310ee9a47804fe465e9d09c7cf509beb52bca714fa362575",
+    "bg-render/support.ts": "fe9f9aff909b18a676f3f1d7294ea9135704548fe3b5b318ccc52f6a27d31e88",
+    "bg-render/pixi-renderer.ts": "44430ceff93010b86ab81c9949fd3cc518e91e9b4fffaa0354aa85f792365e93",
+    "bg-render/mesh-renderer/index.ts": "225ce73a7faf61d20eaaf8812a886f23a51f1afae9228bb8e5345f0ce88b9e09",
+    "bg-render/mesh-renderer/cp-generate.ts": "75ec7afadd5f7f52ed575fcf2a53b201ad20e73d7c792a5522de530a2eaacabe",
+    "bg-render/mesh-renderer/cp-presets.ts": "37fc9d6db3ff7ca223b9f5aec738a8691e832365d7dddc320586bd6471b552ac",
+    "bg-render/mesh-renderer/mesh.frag.glsl": "a707bf1ae5a2c5449321b298538211d6572b85021ee1407211a20995baf3f564",
+    "bg-render/mesh-renderer/mesh.vert.glsl": "2e7d66c0602274a5e5881fc9cff94c756a9575ed197ba230c1fd9c378a8b773e"
+  }
+}
