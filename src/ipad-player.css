@@ -1,0 +1,209 @@
+.companion .reference-player[data-layout=ipad] {
+  --reference-size: clamp(25px, calc(3.1vw * var(--lyric-scale)), 74px);
+}
+.reference-player[data-layout=ipad] > .artwork-background canvas { filter: blur(clamp(7px, .9vw, 14px)); }
+.reference-player[data-layout=ipad] > .artwork-background::after {
+  background: radial-gradient(ellipse at 59% 39%, transparent 31%, #0005 100%),
+    linear-gradient(180deg, #0002 0%, transparent 40%, #0005 100%);
+  opacity: 1;
+  mix-blend-mode: normal;
+}
+.ipad-player {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  font-size: 16px;
+  --ipad-gap: clamp(4px, .6dvh, 10px);
+  --ipad-target: clamp(34px, 4.9dvh, 50px);
+  --ipad-rail-rest: clamp(4px, .52dvh, 6px);
+  --ipad-rail-engaged: clamp(9px, 1.56dvh, 16px);
+  --ipad-rail-base: #ffffff58;
+  --ipad-rail-fill: #fffdf7;
+  --ipad-glass: #ffffff1b;
+  --ipad-glass-edge: #ffffff24;
+}
+.ipad-player[data-vertical=false] > :last-child {
+  --horizontal-layout-max-width: min(29vw, 42dvh, 560px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 17dvh var(--horizontal-layout-max-width) minmax(0, 1fr) auto;
+  gap: 0;
+  --hide-lyric-left: 50%;
+}
+.ipad-player[data-vertical=false] > :last-child > :first-child { display: none; }
+.ipad-player[data-vertical=false] > :last-child > :has(> .reference-artwork) { grid-area: 2 / 1; }
+.ipad-player .reference-artwork {
+  position: absolute;
+  inset: 0;
+  width: min(100%, calc(100% * var(--artwork-ratio, 1)));
+  height: min(100%, calc(100% / var(--artwork-ratio, 1)));
+  margin: auto;
+  border-radius: 2.8%;
+  box-shadow: 0 19px 39px -15px #0009, 0 4px 9px #0003;
+  outline: none;
+  transition: scale .44s linear(0, .16 12%, .49 25%, .8 43%, .968 63%, 1.024 79%, 1);
+}
+.ipad-player[data-playing=false] .reference-artwork {
+  scale: .75;
+  transition: scale .39s cubic-bezier(.3,.08,.25,1);
+}
+.ipad-player :has(> .ipad-full), .ipad-player :has(> .ipad-panel),
+.ipad-player :has(> .ipad-info), .ipad-player :has(> .ipad-tools) { mix-blend-mode: normal; }
+.ipad-player :has(> .ipad-panel) { min-height: 0; min-width: 0; mask-image: none; }
+.ipad-player[data-vertical=false] > :last-child > :has(> .ipad-full) {
+  grid-area: 3 / 1;
+  margin-top: clamp(14px, 4.2dvh, 46px); z-index: 2;
+}
+.ipad-player[data-vertical=false] > :last-child > :has(> .ipad-panel) {
+  grid-area: 1 / 2 / -1 / 3;
+  padding-inline: 0 7vw;
+}
+.ipad-player[data-vertical=false] > :last-child > :has(> .ipad-tools) {
+  grid-area: 4 / 1 / 5 / -1;
+  align-self: end;
+  padding: 0 clamp(8px, .8vw, 18px) clamp(8px, 1.1dvh, 16px) 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.ipad-player .ipad-panel { height: 100%; display: flex; flex-direction: column; position: relative; }
+.ipad-player .reference-lyrics { position: relative; inset: auto; flex: 1; min-height: 0; }
+.ipad-player .ipad-amll [role=button] > .FmKaba_lyricLine {
+  scale: 1;
+  transform-origin: left center;
+}
+.ipad-empty { position: absolute; inset: 40% 0 auto; text-align: center; color: #ffffffcf; }
+.ipad-full { display: flex; flex-direction: column; gap: var(--ipad-gap); }
+.ipad-info, .ipad-transport, .ipad-tools, .ipad-volume { display: flex; align-items: center; }
+.ipad-info { gap: 6px; text-align: left; }
+.ipad-titles { flex: 1; min-width: 0; text-shadow: 0 1px 8px #0002; }
+.ipad-titles :is(h1, p) {
+  margin: 0;
+  font-size: clamp(15px, min(1.53vw, 2.25dvh), 26px);
+  letter-spacing: -.025em;
+  line-height: 1.16;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ipad-titles p { font-weight: 450; font-size: clamp(13px, min(1.47vw, 2.19dvh), 25px); color: #ffffff94; }
+.ipad-titles .media-text-link { display: inline; font: inherit; color: inherit; padding: 0; }
+.ipad-titles .media-text-link:hover { text-decoration: underline; }
+.ipad-player :is(.ipad-info, .ipad-transport, .ipad-tools) > button, .ipad-player .airplay-trigger {
+  flex: none; display: grid; place-items: center; padding: 0;
+  width: var(--ipad-target); height: var(--ipad-target); color: #ffffffe0;
+  border: 0; background: transparent; border-radius: 50%;
+  transition: background-color .16s, transform .24s linear(0, .23 16%, .69 36%, .95 58%, 1.025 80%, 1);
+}
+.ipad-player .ipad-info > button { font-size: 29px; background: none; border: 0; box-shadow: none; border-radius: 0; }
+.ipad-player .ipad-info > button[aria-pressed=true] { color: #fff; }
+.ipad-player .ipad-controls { display: grid; gap: var(--ipad-gap); flex: none; }
+.ipad-player .reference-seek { display: flex; flex-direction: column-reverse; }
+.ipad-player .reference-times { font-size: clamp(9px, 1.2dvh, 14px); color: #ffffff7d; }
+.ipad-player .reference-seek-target { --seek-height: var(--ipad-rail-rest); height: clamp(20px, 2.35dvh, 26px); }
+.ipad-player .reference-seek-target:is(:hover, :focus-within), .ipad-player [data-scrubbing=true] .reference-seek-target { --seek-height: var(--ipad-rail-engaged); }
+.ipad-player .reference-seek-track { background: var(--ipad-rail-base); }
+.ipad-player .reference-seek-fill { border-radius: 0; background: var(--ipad-rail-fill); }
+.ipad-player .reference-seek-thumb { display: none; }
+.ipad-player .ipad-seek .reference-times { padding-top: 2px; }
+.ipad-transport { justify-content: space-between; }
+.ipad-player .ipad-transport > button { font-size: clamp(23px, 4dvh, 42px); }
+.ipad-player .ipad-transport > button:nth-child(3) { font-size: clamp(34px, 5.3dvh, 54px); width: 1em; height: 1em; color: #fffdf7; }
+.ipad-player .ipad-transport > button:is(:first-child, :last-child) { color: #ffffff91; }
+.ipad-player .ipad-transport > button[aria-pressed=true] { background: none; color: #fffdf7; }
+.ipad-volume { gap: clamp(7px, .8vw, 13px); color: #ffffffa8; }
+.ipad-volume .ipad-slider { flex: 1; min-width: 0; }
+.ipad-slider { position: relative; height: clamp(21px, 2.6dvh, 28px); cursor: pointer; touch-action: none; }
+.ipad-slider-rail {
+  position: absolute; inset: 50% 0 auto; translate: 0 -50%;
+  height: var(--ipad-rail-rest); border-radius: 100px; overflow: hidden; background: var(--ipad-rail-base);
+  transition: height .24s linear(0, .16 12%, .52 27%, .84 47%, .984 68%, 1.02 84%, 1);
+}
+.ipad-slider-fill {
+  width: 100%; height: 100%; background: var(--ipad-rail-fill);
+  transform: scaleX(0); transform-origin: left center; will-change: transform;
+}
+.ipad-slider:is(:has(input:focus-visible), [data-dragging=true]) .ipad-slider-rail { height: var(--ipad-rail-engaged); }
+@media (hover: hover) {
+  .ipad-slider:hover .ipad-slider-rail { height: var(--ipad-rail-engaged); }
+}
+.ipad-slider:has(input:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; border-radius: 8px; }
+.ipad-slider .ipad-slider-rail, .ipad-slider input { pointer-events: none; }
+.ipad-slider input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  opacity: 0;
+}
+.ipad-tools {
+  justify-content: center; gap: 3px; width: fit-content; padding: 3px;
+  border: 1px solid var(--ipad-glass-edge); border-radius: 100px;
+  background: var(--ipad-glass); backdrop-filter: blur(14px) saturate(1.2);
+  pointer-events: auto;
+}
+.ipad-player[data-vertical=true] .ipad-tools { margin: var(--ipad-gap) auto 0; }
+.ipad-player :is(.ipad-tools > button, .ipad-tools .airplay-trigger) { width: clamp(30px, 4dvh, 39px); height: clamp(30px, 4dvh, 39px); box-shadow: none; }
+.ipad-tools .reference-lyrics-toggle { font-size: 37px; }
+.ipad-tools .airplay-trigger > svg { width: 22px; height: 22px; }
+.ipad-player[data-vertical=true] .ipad-tools .airplay-picker { left: 50%; right: auto; translate: -50% 0; transform-origin: 50% 100%; }
+.ipad-player[data-vertical=false] .ipad-tools .airplay-picker { left: auto; right: -52px; transform-origin: 100% 100%; }
+.ipad-player .ipad-info > button:hover { color: white; transform: scale(1.08); }
+.ipad-player :is(.ipad-transport, .ipad-tools) > button:hover,
+.ipad-player .airplay-trigger:hover { color: white; background: #ffffff28; }
+.ipad-player .ipad-tools > button[aria-pressed=true],
+.ipad-player .airplay-trigger.selected { background: #fffe; color: #222; }
+.ipad-player :is(.ipad-info, .ipad-transport, .ipad-tools) > button:active {
+  transform: scale(.94); transition: background-color .1s, transform .09s ease-out;
+}
+.ipad-player button:focus-visible:not(.airplay-picker button) { outline: 2px solid white; outline-offset: 2px; }
+.ipad-player[data-vertical=true] { --ipad-gap: clamp(8px, 1.2vh, 18px); }
+.ipad-player[data-vertical=true] .ipad-panel { padding: 0 7vw 3vh; }
+.ipad-player[data-vertical=true] .ipad-controls { margin-inline: auto; width: min(100%, 540px); }
+.ipad-player[data-vertical=true] .ipad-info { padding-right: 64px; }
+.ipad-player[data-vertical=true] .ipad-full { margin: 2vh auto 4vh; width: min(100%, 540px); }
+.ipad-player[data-vertical=true] .ipad-full .ipad-info { padding-right: 0; }
+.ipad-player[data-vertical=true] .ipad-titles :is(h1, p) { font-size: clamp(16px, 2.4vw, 28px); }
+.ipad-player[data-vertical=true] .ipad-titles p { font-size: clamp(14px, 2.1vw, 23px); }
+.ipad-player[data-vertical=true] :has(> .ipad-panel) { z-index: 1; }
+.reference-player[data-lyrics=false] .ipad-player[data-vertical=true] :has(> .ipad-panel) { z-index: auto; }
+.ipad-player[data-vertical=true] :has(> .ipad-panel) > .ipad-panel { pointer-events: auto; }
+.reference-player[data-lyrics=false] .ipad-player[data-vertical=true] .ipad-panel { pointer-events: none; }
+@media (max-height: 680px) {
+  .ipad-player { --ipad-gap: 4px; }
+  .ipad-player[data-vertical=false] > :last-child > :has(> .ipad-full) { margin-top: 14px; }
+}
+.reduce-motion .ipad-player *, .reduce-motion .ipad-player *::before { transition: none !important; animation: none !important; }
+/* The lyric scroller contains half a viewport of padding at each end.
+   Let AMLL's main grid row shrink below that intrinsic content height. */
+.ipad-player[data-vertical=true] > :last-child > div { min-height: 0; }
+.ipad-player[data-vertical=true] .reference-lyrics { --reference-size: clamp(26px, calc(4.4vw * var(--lyric-scale)), 64px); }
+.ipad-player[data-vertical=true] :has(> .ipad-full) { mix-blend-mode: normal; }
+.ipad-player[data-vertical=true] :has(> div > .ipad-panel) { mix-blend-mode: normal; }
+.ipad-player .ipad-amll { --amll-lp-font-size: var(--reference-size); mask-image: linear-gradient(transparent,#000 13% 81%,transparent); }
+.ipad-amll-engine { width: 100%; height: 100%; }
+.ipad-amll:not(:has(.amll-lyric-player[data-browsing])) > .reference-follow { display: none; }
+.ipad-amll .amll-lyric-player.dom {
+  --amll-lp-color: #fffdf7; --amll-lp-line-width-aspect: 1;
+  --amll-lp-line-padding-x: .24em; --lyric-line-padding-x: .24em;
+  --amll-lp-hover-bg-color: #ffffff1a;
+  font-weight: 700; mix-blend-mode: normal;
+}
+.ipad-amll [role=button]:is(:hover, :focus-visible) { filter: none !important; }
+.ipad-amll [role=button]:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+.ipad-amll [data-amll-role=romanization] {
+  opacity: .14;
+  transition: opacity .22s ease-out;
+}
+.ipad-amll :is(.amll-lyric-player[data-browsing], [role=button]:is(:hover, :focus-visible)) [data-amll-role=romanization] {
+  opacity: .32;
+}
+.ipad-amll [data-amll-role=line].FmKaba_active > [data-amll-role=romanization] {
+  opacity: .55;
+}
+.ipad-amll[data-highlight=true] .FmKaba_gradientMask > .FmKaba_lyricMainLineBright {
+  --dark-mask-alpha: 36%;
+}
+/* Match the resting offset to AMLL's native main-line lift, for both light layers. */
+.reference-player:not(.reduce-motion) .ipad-amll[data-highlight=true] [data-amll-role=main]
+  :is(.FmKaba_emphasizeWrapper > span:not(.FmKaba_emphasize), .FmKaba_emphasize > span) {
+  translate: 0 .05em;
+}
+.reduce-motion .ipad-amll [data-amll-role=main] span { transform: none !important; }
+

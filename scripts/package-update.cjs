@@ -7,6 +7,7 @@ function run(entry, args) {
   if (result.status !== 0) process.exit(result.status || 1)
 }
 run(path.join('scripts', 'build-chinese-converter.cjs'), [])
+run(path.join('scripts', 'build-amll-background.cjs'), [])
 run(path.join('scripts', 'verify-line-lyrics.cjs'), [])
 run(require.resolve('typescript/bin/tsc'), ['-b'])
 run(path.join('node_modules', 'vite', 'bin', 'vite.js'), ['build', '--outDir', 'dist-updated'])
@@ -19,4 +20,7 @@ const config = { ...pkg.build, win: { ...pkg.build.win, artifactName: artifact }
 fs.writeFileSync('build-update.json', JSON.stringify(config, null, 2))
 run(path.join('node_modules', 'electron-builder', 'cli.js'), ['--config', 'build-update.json', '--win', 'portable', '--x64'])
 run(path.join('scripts', 'verify-line-lyrics.cjs'), ['--packed'])
-require('./update-launcher.cjs')(artifact)
+if (process.argv.includes('--candidate')) {
+  fs.writeFileSync('release/candidate-release.txt', artifact + '\r\n', 'ascii')
+  console.log('Candidate built; the user launcher remains on the previous runtime.')
+} else require('./update-launcher.cjs')(artifact)

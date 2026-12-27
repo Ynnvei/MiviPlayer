@@ -1,4 +1,4 @@
-const { scoreCandidate, cleanArtist } = require('./media-assets.cjs')
+const { scoreCandidate, cleanArtist, hasTimedSentences } = require('./media-assets.cjs')
 const artworkURL = artwork => {
   if (typeof artwork?.url !== 'string') return ''
   const longest = Math.max(Number(artwork.width) || 0, Number(artwork.height) || 0)
@@ -6,7 +6,7 @@ const artworkURL = artwork => {
   const height = longest && artwork.width > 0 && artwork.height > 0 ? Math.max(1, Math.round(1200 * artwork.height / longest)) : 1200
   return artwork.url.replace(/\{w\}/g, String(width)).replace(/\{h\}/g, String(height)).replace(/\{f\}/g, 'jpg').replace(/\{c\}/g, 'bb')
 }
-const hasTimedLyrics = text => typeof text === 'string' && !/itunes:timing\s*=\s*["'](?:None|Untimed)["']/i.test(text) && /<(?:\w+:)?p\b[^>]*\bbegin\s*=\s*["'][^"']+["']/i.test(text)
+const hasTimedLyrics = text => typeof text === 'string' && !/itunes:timing\s*=\s*["'](?:None|Untimed)["']/i.test(text) && hasTimedSentences(text)
 function motionURL(editorial) {
   for (const key of ['motionSquareVideo1x1', 'motionDetailSquare', 'motionSquareVideo', 'motionDetailTall']) {
     const item = editorial?.[key]
@@ -28,17 +28,23 @@ module.exports = function createAppleResourceProvider(account) {
       if (!storefront) { const data = await read('/v1/me/storefront'); storefront = data?.data?.[0]?.id || '' }
       if (!/^[a-z]{2}$/.test(storefront)) return { appleStatus: 'storefront-unavailable' }
       const root = `/v1/catalog/${storefront}`
-      const result = await read(`${root}/search`, { term: `${query.title} ${cleanArtist(query.artist)}`, types: 'songs', limit: 25 })
-      const candidates = (result?.results?.songs?.data || []).map(song => {
+      const exact = typeof query.catalogId === 'string' && /^\d{1,20}$/.test(query.catalogId) && (chosen?.provider !== 'apple' || chosen.id === query.catalogId) ? query.catalogId : ''
+      const result = exact ? null : await read(`${root}/search`, { term: `${query.title} ${cleanArtist(query.artist)}`, types: 'songs', limit: 25 })
+      const candidates = exact ? [scoreCandidate(query, { ...query, provider: 'apple', id: exact, artwork: '' })] : (result?.results?.songs?.data || []).map(song => {
         const a = song.attributes || {}
-        return scoreCandidate(query, { provider: 'apple', id: song.id, title: a.name || '', artist: a.artistName || '', album: a.albumName || '', duration: (a.durationInMillis || 0) / 1000, artwork: artworkURL(a.artwork) })
+        const genre = Array.isArray(a.genreNames) ? a.genreNames.filter(name => typeof name === 'string' && name !== 'Music').join(' / ') : undefined
+        return scoreCandidate(query, { provider: 'apple', id: song.id, title: a.name || '', artist: a.artistName || '', album: a.albumName || '', genre, duration: (a.durationInMillis || 0) / 1000, artwork: artworkURL(a.artwork) })
       }).sort((a, b) => b.score - a.score)
-      const matched = chosen?.provider === 'apple' ? candidates.find(item => item.id === chosen.id) : candidates.find(item => item.compatible)
+      const matched = exact ? candidates[0] : chosen?.provider === 'apple' ? candidates.find(item => item.id === chosen.id) : candidates.find(item => item.compatible)
       if (!matched) return { appleStatus: 'not-found', candidates }
-      const song = (await read(`${root}/songs/${matched.id}`, { include: 'albums', extend: 'editorialVideo' }))?.data?.[0]
-      const albumId = song?.relationships?.albums?.data?.[0]?.id
+      // Lyrics do not have to wait for a second metadata request. Keep the
+      // original promise handled while cover metadata continues in parallel.
+      const lyricsTask=read(`${root}/songs/${matched.id}/lyrics`);void lyricsTask.catch(()=>{})
+      const song = (await read(`${root}/songs/${matched.id}`, { extend: 'editorialVideo' }).catch(()=>null))?.data?.[0]
+      let albumId = song?.relationships?.albums?.data?.[0]?.id
+      if(!albumId)try{const url=new URL(song?.attributes?.url);if(url.hostname==='music.apple.com')albumId=url.pathname.match(/\/album\/(?:[^/]+\/)?(\d+)(?:\/|$)/)?.[1]}catch{}
       const [lyricsResult, albumResult] = await Promise.allSettled([
-        read(`${root}/songs/${matched.id}/lyrics`),
+        lyricsTask,
         albumId ? read(`${root}/albums/${albumId}`, { extend: 'editorialVideo' }) : Promise.resolve(null),
       ])
       const album = albumResult.status === 'fulfilled' ? albumResult.value?.data?.[0] : null

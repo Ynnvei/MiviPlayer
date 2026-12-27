@@ -1,0 +1,12 @@
+.music-client .search-suggestions{position:fixed;z-index:120;padding:9px 7px 7px;border-radius:16px;background:#fffffff2;color:#303039;box-shadow:0 12px 44px #0003;border:1px solid #ffffff80;backdrop-filter:blur(28px);max-height:min(650px,calc(100vh - 150px));overflow:auto;-webkit-app-region:no-drag}
+.suggestions-heading{display:flex;align-items:center;justify-content:space-between;padding:8px 11px 10px;font-size:12px;color:#85858d}
+.search-suggestions [role=option]{display:flex;align-items:center;text-align:left;width:100%;padding:8px 10px;gap:11px;border-radius:10px;min-height:59px}
+.search-suggestions [role=option]:hover,.search-suggestions [role=option][aria-selected=true]{background:#82828d14}
+.search-suggestions [role=option]>img{width:40px;height:40px;object-fit:cover;border-radius:7px;flex:none}
+.search-suggestions [role=option]>span{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.search-suggestions strong{font-size:13px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-suggestions small{font-size:11px;color:#85858d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-suggestions [role=option]>svg{color:#a0a0a8}
+.search-suggestions>p{padding:18px 11px 24px;margin:0;font-size:12px;color:#85858d}
+.music-client .search-suggestions>.suggestions-all{width:100%;border-top:1px solid #86869018;margin-top:7px;padding:13px 10px 8px;text-align:left;font-size:12px;color:#171717;border-radius:0 0 9px 9px}
+.music-client .search-suggestions>.suggestions-all:hover{background:#82828d0b}

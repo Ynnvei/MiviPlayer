@@ -1,0 +1,98 @@
+.music-client .client-main { position: relative; }
+.music-client .client-scroll { scrollbar-width: none; }
+.music-client .client-scroll:focus-visible { outline: 2px solid var(--mc-accent); outline-offset: -3px; }
+.scroll-indicator {
+  position: absolute; z-index: 11; top: 56px; bottom: 8px; right: 0;
+  width: 13px; pointer-events: none;
+}
+.scroll-indicator-thumb { width: 100%; padding-inline: 4px 3px; pointer-events: auto; touch-action: none; }
+.scroll-indicator-thumb::before {
+  content: ''; position: absolute; inset: 0 4px 0 auto; width: 3px;
+  border-radius: 99px; background: var(--mc-text);
+  opacity: .36; transition: width .17s, opacity .17s;
+}
+.scroll-indicator-thumb:is(:hover,:active)::before { width: 6px; opacity: .64; }
+@media (forced-colors: active) {
+  .music-client .client-scroll { scrollbar-width: auto; }
+  .scroll-indicator { display: none; }
+}
+
+.music-client .client-main[data-immersive] {
+  background: var(--mc-bg);
+}
+.music-client .client-main[data-immersive] .client-topbar {
+  background: linear-gradient(to bottom, #0005, transparent);
+}
+.music-client .client-main[data-immersive] .detail-image .artwork-background {
+  inset: -16px -4px 0; background: var(--mc-bg);
+}
+.music-client .client-main[data-immersive] .detail-image[data-square=true]::after {
+  background: linear-gradient(transparent 40%, color-mix(in srgb, var(--mc-bg) 60%, transparent) 73%, var(--mc-bg));
+}
+
+.music-client .client-playerbar.mac-playerbar {
+  --glass-tint: #1c1c1c;
+  --glass-opacity: 43%;
+  max-width: 910px; margin-inline: auto;
+  background: color-mix(in srgb, var(--glass-tint) var(--glass-opacity), transparent);
+  border: 1px solid color-mix(in srgb, var(--mc-text) 18%, transparent);
+  border-radius: 999px;
+  backdrop-filter: blur(31px) saturate(145%);
+  box-shadow: 0 6px 30px #0002, inset 0 1px 0 #ffffff45;
+}
+.music-client[data-theme=light] .client-playerbar.mac-playerbar {
+  --glass-tint: #fafafa;
+  --glass-opacity: 38%;
+}
+.music-client .mac-playerbar .bar-track > div { text-align: left; min-width: 0; }
+.music-client .mac-playerbar .bar-track > div :is(strong,span) { text-align: left; }
+.music-client .mac-playerbar .bar-track > div > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-client .mac-playerbar .bar-track :is(strong,.media-text-link) { color: inherit; }
+.mac-playerbar .bar-song-menu { position: relative; flex: none; }
+.mac-playerbar .bar-song-menu > summary {
+  list-style: none; cursor: pointer; width: 29px; height: 34px; border-radius: 999px;
+  display: grid; place-items: center;
+}
+.mac-playerbar .bar-song-menu > summary:hover { background: var(--mc-hover); }
+.mac-playerbar .bar-song-menu > .glass-popover {
+  top: auto; bottom: calc(100% + 10px); right: 0; left: auto; min-width: 185px;
+}
+.mac-playerbar .bar-song-menu button { display: flex; align-items: center; gap: 8px; padding: 9px; width: 100%; text-align: start; }
+.mac-playerbar .bar-divider { display: none; }
+@media (min-width: 801px) {
+  .music-client .client-playerbar.mac-playerbar {
+    height: 64px; min-height: 64px; bottom: 13px; padding: 6px 17px;
+    grid-template: 37px 13px / 180px minmax(0,1fr) 171px;
+    grid-template-areas: 'transport track tools' 'transport progress tools'; gap: 0 12px;
+  }
+  .music-client .mac-playerbar .bar-track { grid-template-columns: 38px minmax(0,1fr); gap: 9px; }
+  .music-client .mac-playerbar .bar-track > .bar-art-button { width: 38px; height: 38px; translate: none; border-radius: 6px; }
+  .music-client .mac-playerbar .bar-transport { gap: 2px; }
+  .music-client .mac-playerbar .bar-center .bar-progress { margin: 0; height: 13px; width: 100%; }
+  .music-client .mac-playerbar .bar-tools { gap: 4px; }
+}
+@media (max-width: 800px) {
+  .music-client .client-playerbar.mac-playerbar { border-radius: 26px; }
+  .music-client .mac-playerbar .bar-tools { border-radius: 999px; background: inherit; backdrop-filter: inherit; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .music-client .client-playerbar.mac-playerbar { background: var(--mc-bar); backdrop-filter: none; }
+}
+.client-lyrics-menu.glass-surface[data-external=true] { left: max(16px, min(12vw, 120px)); bottom: 42px; max-height: calc(100dvh - 80px); }
+.client-lyrics-menu[data-external=true] button.external-menu-account { margin: 0 0 10px; min-height: 35px; }
+
+.music-client .mac-playerbar .bar-center .bar-progress > input {
+  appearance: none;
+  height: 14px;
+  background:
+    linear-gradient(to right, currentColor var(--progress, 0%), var(--mc-line) var(--progress, 0%))
+    center / 100% 2px no-repeat;
+  color: var(--mc-text);
+  cursor: pointer;
+}
+.music-client .mac-playerbar .bar-center .bar-progress > input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px; height: 1px;
+  opacity: 0; box-shadow: none;
+}
+.music-client .mac-playerbar .bar-center .bar-progress > input:disabled { cursor: default; opacity: .5; }

@@ -7,6 +7,8 @@ const ttml = '<tt xmlns="http://www.w3.org/ns/ttml"><body><p begin="0s" end="10s
 test('untimed Apple text cannot be presented as synchronized lyrics', () => {
   assert.equal(createProvider.hasTimedLyrics('<tt><body><p>Static lyrics</p></body></tt>'), false)
   assert.equal(createProvider.hasTimedLyrics(ttml), true)
+  assert.equal(createProvider.hasTimedLyrics('<tt><body><p begin="0s">  </p></body></tt>'), false)
+  assert.equal(createProvider.hasTimedLyrics('<tt><body><p begin="0s" ttm:role="x-translation">annotation</p></body></tt>'), false)
 })
 
 test('official artwork URLs preserve portrait and landscape dimensions', () => {
@@ -43,11 +45,32 @@ test('unauthorized sessions do not issue account resource calls', async () => {
   assert.equal(result.appleStatus, 'not-connected'); assert.equal(session.calls.length, 0)
 })
 
+test('the current Apple Music catalog ID is checked without guessing the recording from search results', async () => {
+  const session = account({ api: async path => path.endsWith('/songs/987/lyrics') ? { data: [] }
+    : path.endsWith('/songs/987') ? { data: [{ attributes: { composerName: 'Exact composer' } }] } : null })
+  const result = await createProvider(session)({ ...query, catalogId: '987' }, new AbortController().signal)
+  assert.equal(result.appleStatus, 'no-lyrics')
+  assert.equal(result.matched.id, '987')
+  assert.equal(result.composerName, 'Exact composer')
+  assert.ok(session.calls.some(call => call.path.endsWith('/songs/987/lyrics')))
+  assert.ok(!session.calls.some(call => call.path.endsWith('/search')))
+})
+
 test('official composer metadata is returned with the matching recording', async () => {
   const session = account({ api: async path => path.endsWith('/songs/123') ? { data: [{ attributes: { composerName: 'Composer A & Composer B' } }] } : null })
   const result = await createProvider(session)(query, new AbortController().signal)
   assert.equal(result.composerName, 'Composer A & Composer B')
   assert.equal(result.text, ttml)
+})
+test('lyrics start before slow cover metadata and the song request does not expand albums',async()=>{
+  let release,metadataStarted=false,lyricsStarted=false;
+  const session=account({api:async(path,options)=>{
+    if(path.endsWith('/songs/123')){metadataStarted=true;assert.equal(options.include,undefined);return await new Promise(resolve=>{release=()=>resolve({data:[{attributes:{url:'https://music.apple.com/tr/album/fixture/456?i=123'}}]})})}
+    if(path.endsWith('/lyrics')){lyricsStarted=true;return {data:[{attributes:{ttml}}]}}
+  }});
+  const result=createProvider(session)(query,new AbortController().signal)
+  while(!metadataStarted)await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(lyricsStarted,true);release();const output=await result;assert.equal(output.text,ttml);assert.equal(output.video,'https://mvod.itunes.apple.com/fixture.m3u8')
 })
 test('lyric permission failures retain the separately fetched official cover and motion video', async () => {
   const session = account({ api: async path => { if (path.endsWith('/lyrics')) throw new Error('permission-denied') } })

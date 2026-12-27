@@ -1,0 +1,94 @@
+.collection-page {
+  --track-inset: 12px;
+  --track-column-gap: 14px;
+  --track-metadata-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  --track-action-columns: 44px 32px;
+}
+
+.music-client .collection-page :is(.song-table-heading, .song-entry) {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1.4fr) var(--track-metadata-columns) var(--track-action-columns);
+  align-items: center;
+  gap: var(--track-column-gap);
+  padding-inline: var(--track-inset);
+}
+.collection-page .song-table-heading {
+  padding-block: 15px 12px;
+  border-bottom: 1px solid var(--mc-line);
+  font-size: 12px;
+  color: var(--mc-muted);
+}
+.collection-page .song-table-heading > :first-child { grid-column: 2; }
+.collection-page .song-table-heading > :nth-child(4) { text-align: right; }
+
+.music-client .collection-page .song-entry {
+  min-height: 70px;
+  padding-block: 8px;
+  border: 0;
+  border-radius: 12px;
+  outline: none;
+  transition: background-color .15s ease-out;
+}
+/* Keep the divider outside the layout so the row and its fill share a center. */
+.collection-page .song-entry::after {
+  content: '';
+  position: absolute;
+  inset: auto var(--track-inset) 0;
+  border-bottom: 1px solid var(--mc-line);
+  pointer-events: none;
+}
+.collection-page .song-entry:is(:hover, :focus-within, .current)::after,
+.collection-page .song-entry:has(+ .song-entry:is(:hover, :focus-within, .current))::after {
+  border-bottom-color: transparent;
+}
+.music-client .collection-page .song-entry:is(:hover, .current) { background-color: var(--mc-hover); }
+.music-client .collection-page .song-entry:focus-within {
+  background-color: color-mix(in srgb, var(--mc-text) 15%, transparent);
+}
+.music-client .collection-page .song-entry:is(:focus-visible, :has(.song-title-main:focus-visible, .song-play:focus-visible)) {
+  outline: 2px solid var(--mc-text);
+  outline-offset: -2px;
+}
+.music-client .collection-page .song-title-main:focus-visible { outline: none; }
+@media (forced-colors: active) {
+  .music-client .collection-page .song-entry:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+.collection-page .song-entry > :is(.song-artist-cell, .song-album) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: .875rem;
+}
+.collection-page .song-entry > .song-duration { width: auto; }
+.collection-page .song-entry > .song-favorite { justify-self: center; }
+.collection-page .song-more > summary { width: 100%; }
+
+@media (max-width: 1000px) {
+  .collection-page {
+    --track-inset: 10px;
+    --track-column-gap: 8px;
+    --track-action-columns: 36px 32px;
+  }
+  .collection-page .song-entry > :is(.song-artist-cell, .song-album) { font-size: .75rem; }
+  .client-main[data-immersive] .collection-page { --track-metadata-columns: minmax(0, 1fr); }
+  .client-main[data-immersive] .collection-page .song-entry > .song-album { display: none; }
+}
+@media (max-width: 900px) {
+  .music-client .collection-page .song-entry { min-height: 64px; }
+}
+@media (max-width: 800px) {
+  .collection-page { --track-metadata-columns: minmax(0, 1fr); }
+  .collection-page :is(.song-table-heading > :nth-child(3), .song-entry > .song-album) { display: none; }
+}
+@media (max-width: 620px) {
+  .music-client .collection-page :is(.song-table-heading, .song-entry) {
+    grid-template-columns: 22px minmax(0, 1fr) var(--track-action-columns);
+  }
+  .collection-page :is(.song-table-heading > :nth-child(2), .song-entry > .song-artist-cell) { display: none; }
+  .collection-page .song-play small { display: block; margin-top: 2px; }
+}

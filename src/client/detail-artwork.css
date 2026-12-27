@@ -1,0 +1,158 @@
+.music-client .client-settings.glass-surface { border-radius: 27px; }
+.detail-settings { padding: 12px 0 6px; margin: 0; border: 0; border-top: 1px solid var(--mc-line); }
+.detail-settings legend { float: left; width: 100%; padding: 0 0 8px; font-size: .875rem; font-weight: 620; }
+.music-client .client-settings .detail-settings .setting-row {
+  clear: both; border: 0; margin: 0; padding: 6px 0; min-height: 40px; font-size: .875rem;
+}
+
+/* Share the sidebar tone while keeping detail text contrast local to the page. */
+.music-client .client-main[data-immersive] {
+  --mc-bg: var(--collection-base, color-mix(in oklab, var(--cover-tone) 34%, #171717));
+  --mc-text: white;
+  --mc-accent: white;
+  --mc-muted: #ffffffc7;
+  --mc-soft: #ffffff12;
+  --mc-hover: #ffffff1b;
+  --mc-line: #ffffff28;
+  --toolbar-height: 54px;
+  position: relative;
+  color: var(--mc-text);
+  background: var(--mc-bg);
+}
+.music-client .client-main[data-immersive] .client-scroll {
+  background: var(--mc-bg);
+  scrollbar-color: #ffffff4d transparent;
+  scroll-padding-top: calc(var(--toolbar-height) + 12px);
+}
+.music-client .client-main[data-immersive] .client-page { max-width: none; padding-top: 0; }
+.music-client .client-main[data-immersive] .client-topbar {
+  position: absolute; z-index: 10; inset: 0 0 auto;
+  height: var(--toolbar-height); min-height: var(--toolbar-height);
+  background: linear-gradient(#0007, transparent);
+  pointer-events: none;
+}
+.client-main[data-immersive] .client-topbar > * { pointer-events: auto; }
+.client-main[data-immersive] .toolbar-location { display: none; }
+.music-client .client-main[data-immersive] :is(.page-breadcrumb > button, .client-window-buttons, .detail-tools) {
+  border-radius: 999px; border: 1px solid #ffffff35; color: white;
+  background: #1515155c; box-shadow: inset 0 1px 1px #fff2;
+  backdrop-filter: blur(18px) saturate(125%);
+}
+.client-main[data-immersive] .client-window-buttons { padding: 1px 4px; gap: 1px; }
+.music-client .client-main[data-immersive] .page-breadcrumb { overflow: visible; }
+.music-client .client-main[data-immersive] .page-breadcrumb > button { width: 38px; height: 38px; }
+.music-client .client-main[data-immersive] .client-window-buttons > button { color: inherit; }
+.detail-track-number { display: none; }
+.music-client .client-main[data-immersive] .detail-hero {
+  --art-height: clamp(290px, 56vh, 700px);
+  position: relative; isolation: isolate; display: block; text-align: center;
+  margin: 0 calc(-1 * var(--page-inset)); padding: calc(var(--art-height) * .73) var(--page-inset) 24px;
+  color: white;
+}
+.detail-image {
+  position: absolute; z-index: -1; inset: 0 0 auto; height: var(--art-height); overflow: hidden;
+  background: var(--mc-bg); pointer-events: none;
+}
+.detail-image .artwork-background { inset: 0; z-index: 0; background: var(--mc-bg); }
+.detail-image .artwork-background canvas { filter: none; opacity: 0; transition: opacity .48s ease-out; }
+.detail-image .artwork-background[data-artwork-ready=true] canvas { opacity: 1; }
+.detail-image > .official-cover {
+  display: block; width: auto; height: 100%; margin: auto; aspect-ratio: 1;
+  border-radius: 0; background: transparent; max-width: 100%;
+  mask-image: linear-gradient(to right, transparent, #000 23% 77%, transparent);
+}
+.detail-image > .official-cover :is(img,video) { object-fit: contain; }
+.detail-image::after {
+  content: ''; position: absolute; inset: 0; z-index: 2;
+  background: linear-gradient(transparent 40%, color-mix(in srgb, var(--mc-bg) 20%, transparent) 55%, color-mix(in srgb, var(--mc-bg) 87%, transparent) 78%, var(--mc-bg));
+}
+.detail-tools {
+  position: absolute; z-index: 3; right: var(--page-inset); top: calc(var(--toolbar-height) + 12px);
+  display: flex; gap: 4px; padding: 2px;
+}
+.music-client .detail-tools > button, .music-client .detail-tools > details > summary {
+  width: 40px; height: 40px; display: grid; place-items: center; list-style: none; cursor: pointer;
+  background: none; border: 0; border-radius: 50%; color: white;
+}
+.music-client .detail-tools > button:hover, .music-client .detail-tools > details > summary:hover { background: #ffffff25; }
+.music-client .detail-tools details > .glass-popover {
+  left: auto; right: 0; translate: none; transform: none; top: calc(100% + 10px);
+  color: #191919; text-align: left; max-height: min(50vh, 420px); overflow-y: auto;
+}
+.music-client .detail-tools .artist-information p { color: #505050; }
+.detail-title { position: relative; max-width: 850px; margin-inline: auto; }
+.music-client .detail-title h1 {
+  font-size: clamp(25px, 2.35vw, 42px); font-weight: 740; line-height: 1.16; margin: 0;
+  letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; text-shadow: 0 2px 10px #0004;
+}
+.music-client .detail-title .collection-curator {
+  font-size: clamp(18px, 1.75vw, 30px); margin: 6px 0 0; line-height: 1.25; color: white; overflow-wrap: anywhere;
+}
+.detail-title .media-text-link { font: inherit; color: inherit; text-decoration: underline; text-underline-offset: .13em; }
+.detail-metadata { font-size: .8125rem; font-weight: 550; color: var(--mc-muted); line-height: 1.5; margin: 7px 0 0; }
+.detail-actions { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 18px; }
+.music-client .detail-actions > button {
+  display: flex; align-items: center; justify-content: center; gap: 7px; flex: none;
+  width: 48px; height: 48px; border-radius: 999px; color: white; background: #ffffff17;
+  border: 1px solid #ffffff70; box-shadow: none;
+}
+.music-client .client-main[data-immersive] .detail-actions > :is(.collection-start, .artist-start) {
+  width: clamp(154px, 15vw, 216px); height: 48px; min-width: 0; background: white; color: #191919;
+  font-size: 17px; font-weight: 680;
+}
+.music-client .detail-actions > button:enabled:hover { background: #ffffff35; }
+.music-client .client-main[data-immersive] .detail-actions > button:nth-child(2):enabled:hover { background: #e7e7e7; }
+.detail-description {
+  display: flex; align-items: flex-end; gap: 12px; max-width: 820px; margin: 18px auto 0;
+  text-align: left; color: var(--mc-muted); font-size: .9375rem; line-height: 1.6; overflow-wrap: anywhere;
+}
+.detail-description:not([data-expanded=true]) p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.music-client .detail-description button { flex: none; color: white; text-decoration: underline; padding-block: 4px; }
+.music-client .client-main[data-immersive] :is(.artist-home, .collection-page) > :not(.detail-hero) {
+  max-width: 1320px; margin-inline: auto;
+}
+.music-client .client-main[data-immersive] .artist-highlights { border-top: 1px solid var(--mc-line); padding-top: 24px; }
+.music-client .client-main[data-immersive] .artist-home :is(h2, .artist-load-more, .music-card-title) { color: white; }
+.music-client .client-main[data-immersive] .song-table-heading { display: none; }
+.music-client .client-main[data-immersive] .collection-page > .song-list { border-top: 1px solid var(--mc-line); }
+.music-client .client-main[data-immersive] .collection-page .song-entry { min-height: 62px; }
+.music-client .client-main[data-immersive] .collection-page .song-entry .song-play .official-cover { width: 43px; height: 43px; }
+.music-client .client-main[data-immersive] .detail-tools summary:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+.music-client .client-main[data-immersive] .detail-tools .artist-information > .glass-popover { width: min(320px, 74vw); }
+.music-client .client-main[data-immersive] .collection-page .song-play { gap: 12px; }
+.music-client .client-main[data-immersive] .song-play strong { font-size: .9375rem; font-weight: 560; }
+.music-client .client-main[data-immersive] .song-more > summary {
+  border-radius: 50%; background: var(--mc-soft); height: 32px; color: var(--mc-muted);
+}
+.music-client .client-main[data-immersive=album] .collection-page .song-play > .official-cover { display: none; }
+.client-main[data-immersive=album] .detail-track-number {
+  display: block; color: var(--mc-muted); min-width: 1.75em; text-align: right; font-variant-numeric: tabular-nums;
+}
+@media (max-aspect-ratio: 1/1) {
+  .music-client .client-main[data-immersive] .detail-hero { --art-height: min(67vh, 100vw); }
+  .detail-image > .official-cover { mask-image: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .music-client .client-main[data-immersive] :is(.page-breadcrumb > button, .client-window-buttons, .detail-tools) { background: #222; backdrop-filter: none; }
+}
+
+/* The square jacket sits above the color transition, always at full opacity. */
+.music-client .client-main:is([data-immersive=album],[data-immersive=playlist]) .detail-hero {
+  --jacket-size: min(41vh, 42vw, 480px);
+  --art-height: calc(var(--jacket-size) + 210px);
+  padding-top: calc(var(--jacket-size) + 94px);
+}
+.detail-image[data-square=true] > .official-cover {
+  position: relative; z-index: 3; top: 70px;
+  width: var(--jacket-size); height: var(--jacket-size); aspect-ratio: 1;
+  mask-image: none; opacity: 1; border-radius: 4.5%; filter: blur(var(--jacket-scroll-blur, 0px));
+  box-shadow: 0 9px 32px #0004, 0 1px 3px #0001;
+}
+.detail-image[data-square=true] > .official-cover :is(img, video) { object-fit: cover; }
+.detail-image[data-square=true]::after { background: linear-gradient(transparent 36%, var(--mc-bg) 93%); }
+@media(max-width:620px) {
+  .music-client .client-main:is([data-immersive=album],[data-immersive=playlist]) .detail-hero {
+    --jacket-size:min(42vh, 68vw); padding-top: calc(var(--jacket-size) + 146px);
+  }
+  .detail-image[data-square=true] > .official-cover { top: 126px; }
+}

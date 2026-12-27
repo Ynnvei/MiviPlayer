@@ -1,8 +1,15 @@
 import type { Track, Lyric, Preferences } from './types'
+import { parseTimedTTML } from './ttmlLyrics'
+import { isRomanizationLanguage } from './lyricRomanization'
 
-export const defaultPrefs: Preferences = { theme: 'light', fluid: true, motion: true, fontSize: 36, lyricOffset: 0, volume: 0.7, eq: Array(10).fill(0), eqEnabled: false, appleAssets: true, lyricSource: 'auto', lyricPreferenceVersion: 1 }
+export const defaultPrefs: Preferences = { theme: 'light', fluid: true, motion: true, backgroundStyle: 'mesh', playerLayout: 'macos', ipadHighlight: true, romanizeLyrics: false, romanizationBySong: {}, fontSize: 36, lyricOffset: 0, volume: 0.7, eq: Array(10).fill(0), eqEnabled: false, appleAssets: true, lyricSource: 'auto', lyricPreferenceVersion: 1 }
 export function savedPreferences() {
   const saved = readSaved<Partial<Preferences>>('preferences', {})
+  if (saved.backgroundStyle !== 'mesh' && saved.backgroundStyle !== 'pixi') delete saved.backgroundStyle
+  if (saved.playerLayout !== 'macos' && saved.playerLayout !== 'ipad') delete saved.playerLayout
+  if (typeof saved.ipadHighlight !== 'boolean') delete saved.ipadHighlight
+  if (typeof saved.romanizeLyrics !== 'boolean') delete saved.romanizeLyrics
+  saved.romanizationBySong = Object.fromEntries(Object.entries(saved.romanizationBySong || {}).filter(([, value]) => isRomanizationLanguage(value)))
   const allowed = [...Object.keys(defaultPrefs), 'lyricPriority']
   return Object.fromEntries(Object.entries(saved).filter(([key]) => allowed.includes(key))) as Partial<Preferences>
 }
@@ -24,7 +31,7 @@ function db() {
     req.onerror = () => reject(req.error)
   })
 }
-type Stored = { id: string; track?: Track; file?: Blob; lyrics?: Lyric[]; songCredits?: string[]; composerName?: string; lyricParserVersion?: number; lyricMatchVersion?: number; lyricText?: string; lyricFormat?: string; lyricPolicy?: string; video?: Blob; image?: Blob; imageWidth?: number; imageHeight?: number; remoteVideo?: string; remoteVideoAt?: number; appleCheckedAt?: number; motionPolicyVersion?: number; lyricsCredit?: string; coverCredit?: string; selectedCandidate?: { provider: string; id: string } }
+type Stored = { id: string; track?: Track; file?: Blob; lyrics?: Lyric[]; songCredits?: string[]; composerName?: string; lyricParserVersion?: number; lyricMatchVersion?: number; lyricCatalogId?: string; lyricVersion?: string; lyricText?: string; lyricFormat?: string; lyricPolicy?: string; lyricGenre?: string; video?: Blob; image?: Blob; imageWidth?: number; imageHeight?: number; remoteVideo?: string; remoteVideoAt?: number; appleCheckedAt?: number; appleLyricsCheckedAt?: number; appleLyricsStatus?: string; appleLyricsCatalogId?: string; motionPolicyVersion?: number; lyricsCredit?: string; coverCredit?: string; selectedCandidate?: { provider: string; id: string; lyricPolicy?: string } }
 // Keep only original sentence text and sentence boundaries at every cache edge.
 export const lyricLines = (lines: Lyric[]) => lines.map(({ text, start, end }) => ({ text, start, end }))
 function lineRecord(record: Stored): Stored {
@@ -60,50 +67,17 @@ export async function getMedia(id: string): Promise<Stored | undefined> {
 export function formatTime(time: number) { return `${Math.floor((time || 0) / 60)}:${String(Math.floor((time || 0) % 60)).padStart(2, '0')}` }
 export const LYRIC_PARSER_VERSION = 4
 export function parseLyrics(text: string, duration: number, timing?: 'song' | 'relative'): Lyric[] {
-  if (/<(?:tt|tt:tt)[\s>]/i.test(text)) return parseTTML(text, duration, timing)
+  if (/<(?:tt|tt:tt)[\s>]/i.test(text)) return parseTimedTTML(text, timing).sentences.map(({ text, start, end }) => ({ text, start, end: Math.min(end, duration || end) }))
   const offset = Number(text.match(/\[offset:([+-]?\d+)\]/)?.[1] || 0) / 1000
   const lines: Lyric[] = []
   for (const line of text.split(/\r?\n/)) {
     const stamps = [...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)]
-    const content = line.replace(/\[[^\]]+\]/g, '').trim()
+    const content = line.replace(/\[[^\]]+\]/g, '').replace(/<\d+:\d+(?:\.\d+)?>/g, '').trim()
     for (const match of stamps) if (content) lines.push({ text: content, start: Math.max(0, +match[1] * 60 + +match[2] - offset), end: duration })
   }
   lines.sort((a, b) => a.start - b.start)
   return lines.map((line, i) => ({ ...line, end: lines[i + 1]?.start ?? Math.max(duration, line.start + 5) }))
 }
-function parseTTML(text: string, duration: number, timing?: 'song' | 'relative'): Lyric[] {
-  const xml = new DOMParser().parseFromString(text, 'application/xml')
-  if (xml.querySelector('parsererror')) throw new Error('TTML 文件格式不正确')
-  const fps = Number(xml.documentElement.getAttribute('ttp:frameRate') || 30)
-  const absolute = timing === 'song' || (timing !== 'relative' && /music\.apple\.com\/lyric-ttml|itunes:timing\s*=/.test(text))
-  const time = (s: string | null): number => {
-    if (!s) return 0
-    if (s.endsWith('ms')) return parseFloat(s) / 1000
-    if (s.endsWith('s')) return parseFloat(s)
-    if (s.endsWith('m')) return parseFloat(s) * 60
-    if (s.endsWith('h')) return parseFloat(s) * 3600
-    if (s.endsWith('f')) return parseFloat(s) / fps
-    const parts = s.split(':').map(Number)
-    if (parts.length === 4) return parts[0] * 3600 + parts[1] * 60 + parts[2] + parts[3] / fps
-    return parts.reduce((total, part) => total * 60 + part, 0)
-  }
-  const role = (element: Element) => element.getAttribute('ttm:role') || element.getAttribute('role') || ''
-  const annotated = (element: Element) => {
-    for (let node: Element | null = element; node; node = node.parentElement) if (role(node).startsWith('x-')) return true
-    return false
-  }
-  const paragraphs = [...xml.getElementsByTagNameNS('*', 'p')]
-  return paragraphs.filter(p => !annotated(p)).map((p) => {
-    let base = 0; let parent = p.parentElement
-    while (parent && !absolute) { base += time(parent.getAttribute('begin')); parent = parent.parentElement }
-    const start = base + time(p.getAttribute('begin'))
-    const end = p.hasAttribute('end') ? base + time(p.getAttribute('end')) : start + (time(p.getAttribute('dur')) || 6)
-    const content = p.cloneNode(true) as Element
-    for (const element of [...content.querySelectorAll('*')]) if (role(element).startsWith('x-')) element.remove()
-    return { text: content.textContent?.trim() || '', start, end: Math.min(end, duration || end) }
-  }).filter(l => l.text).sort((a, b) => a.start - b.start)
-}
-
 export async function searchCatalog(query: string, signal: AbortSignal): Promise<Track[]> {
   const response = await fetch('https://itunes.apple.com/search?' + new URLSearchParams({ term: query, entity: 'song', limit: '24', country: 'us' }), { signal })
   if (!response.ok) throw new Error('暂时无法连接音乐目录，请稍后重试')

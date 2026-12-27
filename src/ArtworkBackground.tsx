@@ -1,31 +1,17 @@
 import { useEffect, useRef } from 'react'
-import { sampleArtwork } from './artworkPalette'
-import { createArtworkFlow } from './artworkFlow'
+import { createAmlFlow } from './artworkAmlFlow'
+import type { BackgroundStyle } from './types'
 
-export default function ArtworkBackground({ artwork, moving }: { artwork: string; moving: boolean }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const engine = useRef<ReturnType<typeof createArtworkFlow> | null>(null)
+export default function ArtworkBackground({ artwork, moving, frameRate = 60, style = 'mesh' }: { artwork: string; moving: boolean; frameRate?: number; style?: BackgroundStyle }) {
+  const host = useRef<HTMLDivElement>(null)
+  const engine = useRef<ReturnType<typeof createAmlFlow> | null>(null)
   useEffect(() => {
-    if (!canvas.current) return
-    engine.current = createArtworkFlow(canvas.current, moving)
+    if (!host.current) return
+    engine.current = createAmlFlow(host.current, style, moving, frameRate)
     return () => { engine.current?.dispose(); engine.current = null }
-  }, [])
+  }, [style])
   useEffect(() => { engine.current?.moving(moving) }, [moving])
-  useEffect(() => {
-    let live = true
-    const image = new Image()
-    image.crossOrigin = 'anonymous'
-    image.onload = () => {
-      try {
-        const sample = document.createElement('canvas'); sample.width = sample.height = 72
-        const ctx = sample.getContext('2d', { willReadFrequently: true }); if (!ctx) return
-        ctx.drawImage(image, 0, 0, 72, 72)
-        const palette = sampleArtwork(ctx.getImageData(0, 0, 72, 72).data)
-        if (live && palette) engine.current?.palette(palette)
-      } catch { /* A cross-origin cover can still be shown even if it cannot be sampled. */ }
-    }
-    image.src = artwork
-    return () => { live = false; image.onload = null }
-  }, [artwork])
-  return <div className="artwork-background" aria-hidden="true"><canvas ref={canvas} /></div>
+  useEffect(() => { engine.current?.frameRate(frameRate) }, [frameRate])
+  useEffect(() => { engine.current?.artwork(artwork) }, [artwork, style])
+  return <div ref={host} className="artwork-background" data-style={style} aria-hidden="true" />
 }
