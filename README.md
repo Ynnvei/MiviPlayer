@@ -1,129 +1,60 @@
 <div align="center">
 
+<img src="public/icon.png" alt="" width="72">
+
 # MiviPlayer
 
-**类 macOS Sequoia 的 Apple Music 播放器 · for Windows**
+**Windows 上的 Apple Music 客户端与全屏歌词播放器**
 
-[官网 / Official site](https://tinyurl.com/miviplayer) · [使用说明](README-LYRICS.md) · [Releases 下载](https://github.com/Ynnvei/MiviPlayer/releases)
-
-Electron + React + TypeScript · MIT License
+[下载 Windows x64](https://github.com/Ynnvei/MiviPlayer/releases/latest) · [版本记录](https://github.com/Ynnvei/MiviPlayer/releases) · [项目官网](https://tinyurl.com/miviplayer)
 
 </div>
 
----
+## 下载与使用
+
+1. 从发布页下载 Windows x64 ZIP，完整解压到一个文件夹。
+2. 双击 `MiviPlayer.exe` 启动。内置播放模式可在应用里连接 Apple Music，完整曲目播放需要有效订阅和系统 Microsoft Edge。
+3. 从底部播放栏打开全屏歌词。在「账户与设置」可切换 macOS 或 iPad 布局，也可选择「软件更新 → 检查更新」。
 
 ## 界面预览
 
-<div align="center">
+### 主页与资料库
 
-### 彩色封面 · 流体背景
+在首页浏览 Apple Music 今日推荐，或从侧栏进入资料库、Favourite Songs 和其他歌单。
 
-[![彩色封面 · 流体背景](media/poster-color.jpg)](media/demo-color.mp4)
+![MiviPlayer 实机主页，显示推荐封面、资料库侧栏和底部播放栏](https://raw.githubusercontent.com/Ynnvei/MiviPlayer/fbf0c4777c96d2936ec08c654300fc24fc28cb57/v1.1.39/home.png)
 
-### 黑白封面 · 灰阶背景
+<details>
+<summary>查看播放列表页面</summary>
 
-[![黑白封面 · 灰阶背景](media/poster-mono.jpg)](media/demo-mono.mp4)
+![MiviPlayer 的播放列表页面](https://raw.githubusercontent.com/Ynnvei/MiviPlayer/fbf0c4777c96d2936ec08c654300fc24fc28cb57/v1.1.39/playlists.png)
 
-</div>
+</details>
 
-> 点击缩略图播放演示（GitHub 需点击后播放）。
+### 全屏歌词
 
-| | | |
-|:--:|:--:|:--:|
-| ![](media/shot-dachuan.jpg) | ![](media/shot-meiwei.jpg) | ![](media/shot-xianzhi.jpg) |
-| **大船** — 田馥甄<br>暖橙与靛蓝的流体背景 | **美味情绪** — yourboyfriendsucks!<br>高饱和纯色背景 | **先知** — 田馥甄<br>黑白封面自动退化为灰阶 |
-> 演示视频以 `ffmpeg -c copy` 流复制截取，未重新编码、未缩放、未调整码率，
-> 逐帧哈希与原始录屏完全一致。
+| macOS 布局 | iPad 布局 |
+| :-- | :-- |
+| [![陈奕迅《Lonely Christmas》的 macOS 布局](https://raw.githubusercontent.com/Ynnvei/MiviPlayer/fbf0c4777c96d2936ec08c654300fc24fc28cb57/v1.1.39/macos-layout.png)](https://raw.githubusercontent.com/Ynnvei/MiviPlayer/fbf0c4777c96d2936ec08c654300fc24fc28cb57/v1.1.39/macos-motion.gif) | [![王菲《梦中人》的 iPad 布局](https://raw.githubusercontent.com/Ynnvei/MiviPlayer/fbf0c4777c96d2936ec08c654300fc24fc28cb57/v1.1.39/ipad-layout.png)](https://raw.githubusercontent.com/Ynnvei/MiviPlayer/fbf0c4777c96d2936ec08c654300fc24fc28cb57/v1.1.39/ipad-motion.gif) |
+| 大封面与紧凑的播放控件，右侧显示同步歌词。 | 封面、曲目信息、进度与音量集中在左侧。 |
 
----
+点截图可查看静音动图。
 
-## 这是什么
+## 主要功能
 
-MiviPlayer 是一个 **Windows 桌面音乐播放器**，界面参照 macOS Sequoia 的 Apple Music 客户端：
-左侧是方形专辑封面与播放控制，右侧是全屏滚动歌词，背景由封面实时取色生成流动渐变。
+- **Apple Music 播放与资料库** · 浏览推荐、电台、专辑和歌单，搜索歌曲或艺人。支持播放队列、随机与循环、收藏及向可编辑歌单添加歌曲。
+- **同步歌词** · 逐行跟随播放，有逐字时间轴时可开启逐字高亮。点歌词可跳转，支持修改字号和时间偏移，以及导入 LRC、TTML。
+- **歌词来源与发音** · 优先使用 Apple Music，缺少匹配时从所选备用词源继续查找。可选 AMLL、QQ 音乐、网易云音乐和 LRCLIB，也可手动选择歌词版本。点「Aa」可显示粤拼、普通话拼音、日语或韩语罗马音。
+- **封面与背景** · 全屏歌词可切换 macOS 或 iPad 布局，动态背景随封面取色，支持 AMLL 网格流体和旋转流体两种样式。
+- **K 歌伴奏** · 点全屏歌词右上角的麦克风，开启实时伴奏分离并调节保留的人声音量。再次点击恢复原声。
+- **AirPlay 2 与外部播放器** · Windows 11 x64 可向同一局域网内的 HomePod 等 AirPlay 2 设备投放。侧栏的「外部播放器模式」也可为受支持的系统播放器显示伴随歌词。
 
-与 Apple Music 客户端不同的是，**MiviPlayer 不接管播放**。它读取系统正在播放的曲目，
-歌词与封面由它自己匹配，音频始终由你原本的音乐软件播放 —— 你在 Apple Music、
-Spotify、QQ 音乐或网易云里播，它在旁边把歌词送到眼前。
+## 软件更新
 
-## 特点
+从 **1.1.40** 开始，软件会在启动后检查 GitHub Releases，发现新版时显示提示。也可以在「账户与设置 → 软件更新」手动检查。点击「下载更新」，选择保存位置，下载完成后解压 ZIP 并运行新版。1.1.39 及更早版本可从发布页手动下载新版。
 
-- **Apple Music 官方资源优先** — 官方歌词与动态封面优先获取，不可用时按词源优先级回退
-- **封面取色的流体背景** — 实时取色生成流动渐变，S 形色带回卷摆动；黑白封面自动退化为灰阶
-- **逐行跟随** — 当前句高亮，前后句依次淡出，只显示原文整句
-- **词源优先级** — 五大数据源可拖动排序并自动保存，按序查找与回退
-- **毛玻璃菜单** — 透明毛玻璃三点菜单，展开/收起动画
-- **控件自动隐去** — 鼠标静止时控件淡出，只留歌词与背景
-- **中英混排** — 简繁自动转换，长句逐行错落排布
+## 源码与许可
 
-## 技术栈
+当前版本的源码位于对应版本标签，Windows ZIP 的 `licenses` 目录也附有对应源码和第三方许可。当前客户端结合 AMLL 组件，以 AGPL-3.0-only 发布。
 
-| 层 | 选型 |
-|---|---|
-| 桌面壳 | Electron 35 |
-| 界面 | React 19 + TypeScript |
-| 构建 | Vite 6 + electron-builder |
-| 歌词 | 自研多源调度 + OpenCC 简繁转换 |
-| 测试 | Playwright |
-
-## 目录结构
-
-```
-.
-├─ src/            # React 界面（组件、歌词、背景渲染）
-├─ electron/       # 主进程、preload、系统媒体与 Apple 资源访问
-├─ scripts/        # 打包与素材处理脚本
-├─ tests/          # Playwright 端到端测试
-├─ public/         # 图标、演示封面与音频
-├─ media/          # README 展示用的视频与截图
-├─ screenshots/    # 界面截图
-└─ website/        # 官网静态站（EdgeOne Pages 部署包）
-```
-
-## 本地开发
-
-```bash
-npm install
-npm run desktop:dev     # 启动 Vite + Electron 开发模式
-```
-
-其他命令：
-
-```bash
-npm run build           # 类型检查 + 生产构建
-npm test                # Playwright 测试
-npm run package:win     # 打包 Windows 安装程序
-npm run package:share   # 打包对外分享的免安装 zip
-```
-
-## 字体说明
-
-界面使用的 **SF Pro** 与 **PingFang SC（苹方）** 属于 Apple 专有字体，
-版权与授权条款归各自权利人所有，因此 **未随本仓库分发**。
-
-`src/fonts.css` 中每个 `@font-face` 都先声明 `local()` 回退，因此：
-
-- macOS 或已安装苹方的系统会自动使用系统字体，无需任何配置；
-- Windows 上会回退到系统默认字体，界面依然可用；
-- 如需完全一致的排版，请自行将对应字体文件放入 `public/fonts/`
-  （`PingFangSC-Regular.ttf`、`PingFangSC-Medium.ttf`、`PingFangSC-Semibold.ttf`、
-  `sf-pro.ttf`），该目录已被 `.gitignore` 排除。
-
-## 安装包
-
-Windows 安装包通过 GitHub **Releases** 分发（单文件超过 Git 仓库 100MB 限制，
-无法直接入库）。前往 [Releases](https://github.com/Ynnvei/MiviPlayer/releases) 下载
-`MiviPlayer-1.0.3-Windows-x64.zip`，解压后运行 `MiviPlayer.exe` 即可。
-
-## 许可证
-
-代码以 [MIT](LICENSE) 协议开源。第三方组件许可见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。
-
-专辑封面、Apple Music 图标、第三方歌词与音频，以及 SF Pro / 苹方字体，
-版权均归各自权利人所有，不适用本项目的 MIT 协议。
-
-## 文档
-
-- [README-LYRICS.md](README-LYRICS.md) — 歌词功能当前使用说明
-- [EFFECT-REFERENCE.md](EFFECT-REFERENCE.md) — 背景效果实现参考
-- [CLIENT-NOTES.md](CLIENT-NOTES.md) — 开发记录
+[1.1.40 源码](https://github.com/Ynnvei/MiviPlayer/tree/v1.1.40) · [1.0.3 历史版本](https://github.com/Ynnvei/MiviPlayer/releases/tag/v1.0.3) · [反馈问题](https://github.com/Ynnvei/MiviPlayer/issues)
