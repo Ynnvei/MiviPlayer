@@ -1,7 +1,57 @@
 MiviPlayer — third-party notices
 
-The application code retains its project license. Third-party components and
-assets retain their own copyrights and license terms.
+The combined covered program in this release is distributed under GNU AGPL v3
+only because it incorporates Apple Music-like Lyrics (AMLL) background and layout code.
+Original MiviPlayer code retains its existing MIT terms; see
+licenses/LICENSE-MiviPlayer-MIT.txt. Third-party components and assets retain
+their own copyrights and license terms.
+
+AMLL MeshGradientRenderer and PixiRenderer are from
+https://github.com/amll-dev/applemusic-like-lyrics at revision
+9db9236818464ce83f696ee9c5ff0e5395cb744a (AGPL-3.0-only).
+The matching MiviPlayer-*-Corresponding-Source.zip is supplied in the shared
+release's licenses folder. When the source archive refers to an external model
+file, that unchanged file is included in the same release unpacked beside the
+application archive.
+Local modifications concern scheduling, lifecycle, strict-CSP compatibility
+and cover-transition duration; see vendor/amll-background in the source.
+PixiJS 7.4.3, @pixi/filter-bulge-pinch 5.1.1 and gl-matrix 4.0.0-beta.2
+retain their MIT licenses, included in licenses/.
+
+The iPad lyrics view uses the DOM player and its line springs from
+@applemusic-like-lyrics/core 0.7.2 under AGPL-3.0-only. MiviPlayer supplies timing
+data and applies its own press feedback. Upstream sources for the renderer are
+included in vendor/amll-core.
+
+The iPad interface also uses the upstream press and drag controls, cover and title components. The package source is included in vendor/amll-react-full. The iPad layout uses AutoLyricLayout, HorizontalLayout, VerticalLayout,
+their CSS modules and useMotionElementRef from @applemusic-like-lyrics/react-full
+0.6.0 (AGPL-3.0-only). Unmodified sources from its published ESM source map
+are in src/vendor/amll-layout. The controls and lyric display are MiviPlayer's.
+Notices for Framer Motion, motion-dom, motion-utils, tslib and classnames
+are included in licenses/.
+
+Local lyric romanization uses @sglkc/kuromoji 1.1.0 (Apache-2.0) with
+the MeCab IPADIC dictionary, WanaKana 5.3.1, es-hangul 2.4.0 and Pinyin Pro
+3.29.5 (MIT), and ToJyutping 3.1.1 (BSD-2-Clause). The IPADIC copyright and distribution terms, library licenses
+and notices for the dictionary loader's dependencies are included in licenses/.
+
+Karaoke accompaniment uses ONNX Runtime 1.20.1 (MIT; including the upstream
+third-party notices) and fft.js 4.0.4 (MIT). Their notices are in licenses/.
+The accompaniment model is derived from UVR-MDX-NET-Inst_HQ_3 supplied by
+https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models
+in the Ultimate Vocal Remover ecosystem. Source model SHA-256:
+317554b07fe1ea5279a77f2b1520a41ea4b93432560c4ffd08792c30fddf9adc.
+Only the input/output time-dimension metadata was adjusted; learned tensors
+were retained. The project's MIT license does not relicense those weights.
+No demonstration song, subscription audio, account data, or reference recording
+is bundled with the karaoke runtime.
+
+AirPlay output uses @sonn-audio/node-airplay 0.1.3 (Apache-2.0, including its
+Music Assistant cliairplay attribution), loopback-capture 5.0.0 (MIT), and
+bonjour-service 1.4.4 (MIT), with their dependencies. Corresponding LICENSE and
+NOTICE files are included in licenses/. AirPlay and HomePod belong to Apple Inc.
+The AirPlay worker's Electron cipher compatibility uses @noble/ciphers 1.3.0
+(MIT); its license is included in licenses/LICENSE-Noble-Ciphers.txt.
 
 Runtime components include Electron / Chromium, React / React DOM / Scheduler,
 Lucide icons, hls.js, and the generated OpenCC conversion data. Their notices

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 
 // Slow only the row choreography; the playback clock stays real-time.
-const LYRIC_MOTION_SPEED = .8
+const LYRIC_MOTION_SPEED = .64
 
 export function useMotionAllowed(enabled: boolean) {
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -39,13 +39,14 @@ export function useLyricMotion({ scroller, lines, prelude, footer, active, follo
     const anchor = active < 0 ? prelude.current || lines.current[0] : lines.current[active]
     cancelAnimationFrame(animation.current)
     const nodes = [prelude.current, ...lines.current, footer.current].filter((node): node is HTMLDivElement | HTMLButtonElement => !!node)
-    if (!container || !anchor || !follow) {
+    if (!visible || !container || !anchor || !follow) {
       for (const node of nodes) node.style.removeProperty('transform')
       springs.current.clear()
       if (!visible) wasVisible.current = false
       return
     }
     const before = nodes.map(node => node.getBoundingClientRect().top)
+    const geometry = nodes.map(node => ({ top: node.offsetTop, height: node.offsetHeight }))
     const bounds = container.getBoundingClientRect()
     const style = getComputedStyle(anchor)
     // The first line of a wrapped sentence keeps the same singing position.
@@ -58,27 +59,27 @@ export function useLyricMotion({ scroller, lines, prelude, footer, active, follo
     previous.current = identity
     previousRevision.current = revision; wasVisible.current = visible
     nodes.forEach((node, index) => {
-      const natural = bounds.top + node.offsetTop - container.scrollTop
+      const natural = bounds.top + geometry[index].top - container.scrollTop
       const y = before[index] - natural
-      const visible = natural < bounds.bottom + 180 && natural + node.offsetHeight > bounds.top - 180
+      const visible = natural < bounds.bottom + 180 && natural + geometry[index].height > bounds.top - 180
       if (animate && visible && Math.abs(y) > .25) {
-        const row = node === prelude.current ? -1 : node === footer.current ? lines.current.length : lines.current.indexOf(node as HTMLButtonElement)
+        const row = node === prelude.current ? -1 : node === footer.current ? lines.current.length : index - (prelude.current ? 1 : 0)
         const old = springs.current.get(node)
         const velocity = old && old.velocity * y < 0 ? old.velocity : 0
-        next.set(node, { y: Math.max(-bounds.height, Math.min(bounds.height, y)), velocity, delay: Math.min(90, Math.max(0, row - active) * 20) / LYRIC_MOTION_SPEED })
+        const delay = Math.min(90, Math.max(0, row - active) * 20) / LYRIC_MOTION_SPEED
+        next.set(node, { y: Math.max(-bounds.height, Math.min(bounds.height, y)), velocity, delay })
         node.style.transform = `translate3d(0, ${next.get(node)!.y}px, 0)`
       } else node.style.removeProperty('transform')
     })
     springs.current = next
+    const omega = 16 * LYRIC_MOTION_SPEED
     let last = performance.now()
     const step = (now: number) => {
       const elapsed = Math.max(0, now - last); last = now
       for (const [node, spring] of springs.current) {
         const dt = Math.max(0, elapsed - Math.max(0, spring.delay)) / 1000
         spring.delay = Math.max(0, spring.delay - elapsed)
-        // Analytic critical damping stays stable at low frame rates and never
-        // slows the animation clock by dropping elapsed time after a busy frame.
-        const omega = 16 * LYRIC_MOTION_SPEED, decay = Math.exp(-omega * dt), coefficient = spring.velocity + omega * spring.y
+        const decay = Math.exp(-omega * dt), coefficient = spring.velocity + omega * spring.y
         spring.y = (spring.y + coefficient * dt) * decay
         spring.velocity = (spring.velocity - omega * coefficient * dt) * decay
         if (Math.abs(spring.y) < .15 && Math.abs(spring.velocity) < 1.5) {

@@ -1,0 +1,26 @@
+MiviPlayer — third-party notices
+
+The application code retains its project license. Third-party components and
+assets retain their own copyrights and license terms.
+
+Runtime components include Electron / Chromium, React / React DOM / Scheduler,
+Lucide icons, hls.js, and the generated OpenCC conversion data. Their notices
+are included with the sharing package and/or the portable application's
+extracted runtime. The OpenCC notice contains the relevant MIT / Apache terms.
+
+The application-local SF Pro and PingFang SC fonts were supplied from the
+creator's existing local font files. Their original copyright and license terms
+remain with their respective owners; the project's MIT license does not apply
+to these fonts. See FONT-NOTICE.txt in the sharing package's licenses folder.
+
+The monochrome M / FOLD app icon is the user's selected geometric redesign,
+inspired by Apple's Metal mark. The original Metal mark belongs to Apple Inc.
+Reference: https://developer.apple.com/metal/
+MiviPlayer is an independent project and is not affiliated with Apple Inc.
+
+The Apple Music app icon used to identify the connected service is an unmodified
+asset from Apple's installed Windows application. Apple Music and its icon belong
+to Apple Inc. The project's MIT license does not apply to that asset.
+
+Third-party music artwork, lyrics, and audio provided by external services retain
+the rights of their respective owners and are not relicensed by this project.

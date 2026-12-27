@@ -1,13 +1,15 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties } from 'react'
 import { formatTime } from './library'
-import type { Playback } from './Lyrics'
+import type { Playback } from './playerTypes'
 
-export default function ReferenceSeek({ player, duration, blocked = false }: { player: Playback; duration: number; blocked?: boolean }) {
+const noClockSubscription = () => () => {}
+export default function ReferenceSeek({ player, duration, blocked = false, active = true }: { player: Playback; duration: number; blocked?: boolean; active?: boolean }) {
+  const position = useSyncExternalStore(active ? player.clock?.subscribe || noClockSubscription : noClockSubscription, player.clock?.getSnapshot || (() => player.position))
   const [preview, setPreview] = useState<number | null>(null)
   const dragging = useRef(false)
   const ignorePointerChangeUntil = useRef(0)
-  const value = Math.max(0, Math.min(duration, preview ?? player.position))
+  const value = Math.max(0, Math.min(duration, preview ?? position))
   const finish = (input: HTMLInputElement, commit: boolean) => {
     if (!dragging.current) return
     dragging.current = false

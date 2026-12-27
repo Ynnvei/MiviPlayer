@@ -1,8 +1,10 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './Companion'
+import ClientApp from './client/ClientApp'
+import Companion from './Companion'
 import './styles.css'
-import './fonts.css'
 import './companion.css'
 
-ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)
+const companion = new URLSearchParams(location.search).get('mode') === 'companion'
+document.title = companion ? 'MiviPlayer · 全屏歌词' : 'MiviPlayer · Apple Music'
+ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode>{companion ? <Companion /> : <ClientApp />}</React.StrictMode>)

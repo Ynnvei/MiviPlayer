@@ -4,6 +4,8 @@ const createAssets = require('../electron/media-assets.cjs')
 const { cleanArtist, scoreCandidate } = createAssets
 const query = { title: 'Fixture Song', artist: 'Fixture Artist', album: 'Fixture Album', duration: 180 }
 const json = value => new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' } })
+const qqSearch = () => json({ code: 0, search: { code: 0, data: { body: { song: { list: [{ mid: 'qq-fixture', name: query.title, singer: [{ name: query.artist }], album: { name: query.album }, interval: 180 }] } } } } })
+const qqSearchParams = url => JSON.parse(new URL(url).searchParams.get('data')).search.param
 function fixture(overrides = {}) {
   const calls = []
   const fetcher = async (url, options) => {
@@ -63,6 +65,7 @@ test('cancelling an old song aborts its outstanding requests', async () => {
   }))
   try {
     const pending = service.lookup('cover', { requestId: 'old-song', query })
+    await new Promise(resolve => setImmediate(resolve))
     await service.lookup('cancel', { requestId: 'old-song' })
     await assert.rejects(pending, /cancelled/)
     assert.equal(aborted, 3)
@@ -103,7 +106,7 @@ test('Apple lyrics are first for every playback app and the chosen fallback appl
   try {
     const result = await service.lookup('lyrics', { requestId: 'spotify-policy', query, playbackSource: 'Spotify.exe', lyricSource: 'auto' })
     assert.equal(result.provider, 'Apple Music'); assert.equal(appleCalls, 1)
-    assert.equal(result.lyricPolicy, 'apple-first:auto:qq')
+    assert.equal(result.lyricPolicy, 'apple-first-v2:auto:qq')
     for (const source of ['QQMusic.exe', 'cloudmusic.exe']) {
       const other = await service.lookup('lyrics', { requestId: source, query, playbackSource: source, lyricSource: 'auto' })
       assert.equal(other.provider, 'Apple Music')
@@ -127,7 +130,7 @@ test('Apple overrides a fallback preference and legacy motion-only callers can r
     assert.equal(lyrics.provider, 'Apple Music'); assert.equal(appleCalls, 1)
     const motion = await service.lookup('cover', { ...payload, motionOnly: true })
     assert.equal(motion.video, 'https://mvod.itunes.apple.com/motion.m3u8')
-    assert.equal(motion.artwork, undefined); assert.equal(appleCalls, 1)
+    assert.equal(motion.artwork, undefined); assert.equal(appleCalls, 2)
   } finally { service.close() }
 })
 
@@ -151,7 +154,107 @@ test('an unavailable preferred Apple source falls back automatically and NetEase
     const manual = await service.lookup('lyrics', { requestId: 'apple-only', query, lyricSource: 'apple', playbackSource: 'Spotify' })
     assert.equal(manual.provider, '网易云音乐'); assert.ok(publicCalls > 0)
     const automatic = await service.lookup('lyrics', { requestId: 'native-netease', query, lyricSource: 'auto', playbackSource: 'cloudmusic.exe' })
-    assert.equal(automatic.provider, '网易云音乐'); assert.equal(automatic.lyricPolicy, 'apple-first:auto:netease')
+    assert.equal(automatic.provider, '网易云音乐'); assert.equal(automatic.lyricPolicy, 'apple-first-v2:auto:netease')
+  } finally { service.close() }
+})
+
+test('missing Apple lyrics and an empty QQ placeholder continue to the next available provider', async () => {
+  const service = createAssets(async url => {
+    if (url.includes('itunes.apple.com/search')) return json({ results: [] })
+    if (url.includes('/client_search_cp')) return json({ data: { song: { list: [{ songmid: 'qq-id', songname: query.title, singer: [{ name: query.artist }], albumname: query.album, interval: 180 }] } } })
+    if (url.includes('/api/search/get/web')) return json({ result: { songs: [{ id: 456, name: query.title, artists: [{ name: query.artist }], album: { name: query.album }, duration: 180000 }] } })
+    if (url.includes('fcg_query_lyric_new')) return json({ lyric: '[00:00.00]暂无歌词' })
+    if (url.includes('/api/song/lyric')) return json({ lrc: { lyric: '[00:01.00]其他来源的完整歌词' } })
+    return new Response('', { status: 404 })
+  }, { apple: async () => ({ appleStatus: 'no-lyrics' }) })
+  try {
+    const result = await service.lookup('lyrics', { requestId: 'missing-apple-next-provider', query, playbackSource: 'Apple Music', lyricPriority: ['apple','amll','qq','netease','lrclib'] })
+    assert.equal(result.provider,'网易云音乐'); assert.equal(result.appleStatus,'no-lyrics'); assert.match(result.text,/其他来源/)
+  } finally { service.close() }
+})
+
+test('the built-in player can select QQ through its current web search without waiting on other catalogs', async () => {
+  const calls = []
+  const service = createAssets(async url => {
+    calls.push(url)
+    if (url.includes('musicu.fcg')) {
+      assert.deepEqual(qqSearchParams(url), { query: `${query.title} ${query.artist}`, search_type: 0, page_num: 1, num_per_page: 12 })
+      return qqSearch()
+    }
+    if (url.includes('songmid=qq-fixture')) return json({ lyric: '[00:01]The selected source' })
+    return new Response('', { status: 500 })
+  }, { apple: async () => ({ appleStatus: 'no-lyrics' }) })
+  try {
+    const result = await service.lookup('lyrics', { requestId: 'internal-qq', query: { ...query, catalogId: '123' }, playbackSource: 'Apple Music · MiviPlayer', lyricPriority: ['qq','apple','amll','netease','lrclib'] })
+    assert.equal(result.provider, 'QQ 音乐')
+    assert.equal(calls.length, 2)
+    assert.ok(!calls.some(url => url.includes('/client_search_cp')))
+  } finally { service.close() }
+})
+
+test('a selected fallback recording is used only when Apple has no lyrics', async () => {
+  let appleCalls = 0, appleAvailable = false
+  const service = createAssets(async url => {
+    if (url.includes('musicu.fcg')) return qqSearch()
+    if (url.includes('songmid=qq-fixture')) return json({ lyric: '[00:01]The chosen QQ recording' })
+    return new Response('', { status: 404 })
+  }, { apple: async () => { appleCalls++; return appleAvailable ? { text: '[00:01]Apple fallback', provider: 'Apple Music' } : { appleStatus: 'no-lyrics' } } })
+  try {
+    const payload = { query: { ...query, catalogId: '123' }, lyricPriority: ['apple','amll','qq','netease','lrclib'], candidate: { provider: 'qq', id: 'qq-fixture' } }
+    const selected = await service.lookup('lyrics', { ...payload, requestId: 'selected-recording', preferCandidate: true })
+    assert.equal(selected.provider, 'QQ 音乐')
+    assert.equal(selected.selectedVersion, true)
+    assert.equal(appleCalls, 1)
+    appleAvailable = true
+    const ordinary = await service.lookup('lyrics', { ...payload, requestId: 'ordinary-recording' })
+    assert.equal(ordinary.provider, 'Apple Music')
+    assert.equal(appleCalls, 2)
+    const unavailable = await service.lookup('lyrics', { ...payload, requestId: 'unverified-recording', preferCandidate: true, candidate: { provider: 'qq', id: 'unverified' } })
+    assert.equal(unavailable.provider, 'Apple Music')
+    assert.equal(unavailable.selectedVersion, undefined)
+  } finally { service.close() }
+})
+
+test('Apple Music tracks with no official lyrics can find AMLL by their catalog ID even with public searches down', async () => {
+  const calls = []
+  const service = createAssets(async url => {
+    calls.push(url)
+    if (url.endsWith('/am-lyrics/987.ttml')) return new Response('<tt><body><p begin="1s">Exact recording fixture</p></body></tt>')
+    return new Response('', { status: 503 })
+  }, { apple: async () => ({ appleStatus: 'no-lyrics' }) })
+  try {
+    const result = await service.lookup('lyrics', { requestId: 'internal-amll', query: { ...query, catalogId: '987' }, playbackSource: 'Apple Music · MiviPlayer', lyricPriority: ['apple','amll','qq','netease','lrclib'] })
+    assert.equal(result.appleStatus, 'no-lyrics')
+    assert.equal(result.provider, 'AMLL TTML DB')
+    assert.equal(result.matched.id, '987')
+    assert.ok(calls.every(url => url.endsWith('/am-lyrics/987.ttml')))
+  } finally { service.close() }
+})
+
+test('switching sources retries a failed catalog and can search by title while still verifying the recording', async () => {
+  let qqAvailable = false
+  const searches = []
+  const service = createAssets(async url => {
+    if (url.includes('musicu.fcg')) {
+      if (!qqAvailable) return new Response('', { status: 503 })
+      const term = qqSearchParams(url).query
+      searches.push(term)
+      if (term === query.title) return qqSearch()
+      return json({ code: 0, search: { code: 0, data: { body: { song: { list: [] } } } } })
+    }
+    if (url.includes('/api/search/get/web')) return json({ result: { songs: [{ id: 456, name: query.title, artists: [{ name: query.artist }], duration: 180000 }] } })
+    if (url.includes('/api/song/lyric')) return json({ lrc: { lyric: '[00:01]Fallback fixture' } })
+    if (url.includes('songmid=qq-fixture')) return json({ lyric: '[00:01]Recovered fixture' })
+    return new Response('', { status: 503 })
+  })
+  try {
+    const payload = { query, playbackSource: 'Apple Music · MiviPlayer', lyricPriority: ['qq','netease','apple','amll','lrclib'] }
+    const first = await service.lookup('lyrics', { ...payload, requestId: 'qq-unavailable' })
+    assert.equal(first.provider, '网易云音乐')
+    qqAvailable = true
+    const second = await service.lookup('lyrics', { ...payload, requestId: 'qq-recovered' })
+    assert.equal(second.provider, 'QQ 音乐')
+    assert.deepEqual(searches, [`${query.title} ${query.artist}`, query.title])
   } finally { service.close() }
 })
 
@@ -161,7 +264,7 @@ test('traditional artist names and synonymous live tags match the actual live re
   assert.equal(scoreCandidate(live, { title: '秋天蒙太奇', artist: '陈绮贞', album: '太阳', duration: 253 }).compatible, false)
 })
 
-test('every provider can lead the custom order while covers independently keep Apple motion', async () => {
+test('Apple leads any saved order and cover lookup remains independent', async () => {
   const service = createAssets(async url => {
     if (url.includes('itunes.apple.com/search')) return json({ results: [] })
     if (url.includes('/client_search_cp')) return json({ data: { song: { list: [{ songmid: 'qq-id', songname: query.title, singer: [{ name: query.artist }], albumname: query.album, interval: 180 }] } } })
@@ -178,8 +281,8 @@ test('every provider can lead the custom order while covers independently keep A
       const lyricPriority = [first, ...Object.keys(providers).filter(source => source !== first)]
       const payload = { requestId: `ordered-${first}`, query, lyricPriority, candidate: { provider: 'qq', id: 'qq-id' } }
       const result = await service.lookup('lyrics', payload)
-      assert.equal(result.provider, providers[first])
-      assert.equal(result.lyricPolicy, `priority-v1:${lyricPriority.join(',')}`)
+      assert.equal(result.provider, 'Apple Music')
+      assert.equal(result.lyricPolicy, `apple-first-v2:${lyricPriority.filter(source => source !== 'apple').join(',')}`)
       const cover = await service.lookup('cover', payload)
       assert.equal(cover.provider, 'Apple Music'); assert.match(cover.video, /motion/)
     }
@@ -195,11 +298,11 @@ test('missing and failed lyric providers fall through in order without a lower p
     if (url.includes('fcg_query_lyric_new')) { attempts.push('qq'); throw new Error('network failure') }
     if (url.includes('lrclib.net')) { attempts.push('lrclib'); return json({ syncedLyrics: '[00:01]Later public lyrics' }) }
     return new Response('', { status: 404 })
-  }, { apple: async () => { attempts.push('apple'); return { text: '[00:01]Official fallback', provider: 'Apple Music' } } })
+  }, { apple: async () => { attempts.push('apple'); return { appleStatus: 'no-lyrics' } } })
   try {
     const result = await service.lookup('lyrics', { requestId: 'ordered-failure', query, lyricPriority: ['netease', 'qq', 'apple', 'lrclib', 'amll'] })
-    assert.equal(result.provider, 'Apple Music')
-    assert.deepEqual(attempts, ['netease', 'qq', 'apple'])
+    assert.equal(result.provider, 'LRCLIB')
+    assert.deepEqual(attempts, ['apple', 'netease', 'qq', 'lrclib'])
     await assert.rejects(service.lookup('lyrics', { requestId: 'invalid-order', query, lyricPriority: ['apple', 'apple', 'qq', 'netease', 'lrclib'] }), /invalid-lyric-priority/)
   } finally { service.close() }
 })
@@ -221,4 +324,62 @@ test('lyrics replies contain only original text when providers include auxiliary
     assert.equal(endpoint.searchParams.has('tv'), false)
     assert.equal(endpoint.searchParams.has('kv'), false)
   } finally { service.close() }
+})
+
+test('Apple line lyrics stop the search even when word timing is requested', async () => {
+  const wordLyrics = '<tt><body><p begin="1s" end="4s"><span begin="0s" end="300ms">go</span> <span begin="300ms" end="3s">slow</span></p></body></tt>'
+  const lineLyrics = '<tt xmlns:itunes="http://music.apple.com/lyric-ttml-internal" itunes:timing="Line"><body><p begin="1s" end="4s">go slow</p></body></tt>'
+  const calls = []
+  let appleAvailable = true
+  const service = createAssets(async url => {
+    calls.push(url)
+    return url.endsWith('/am-lyrics/123.ttml') ? new Response(wordLyrics) : new Response('', { status: 404 })
+  }, { apple: async () => appleAvailable ? { text: lineLyrics, provider: 'Apple Music', appleStatus: 'ready' } : { appleStatus: 'no-lyrics' } })
+  try {
+    const payload = { query: { ...query, catalogId: '123' }, lyricPriority: ['apple', 'amll', 'qq', 'netease', 'lrclib'] }
+    const result = await service.lookup('lyrics', { ...payload, requestId: 'prefer-real-cues', preferWordTiming: true })
+    assert.equal(result.provider, 'Apple Music')
+    assert.equal(result.text, lineLyrics)
+    assert.deepEqual(calls, [])
+    assert.equal((await service.lookup('lyrics', { ...payload, requestId: 'preserve-order' })).text, lineLyrics)
+    appleAvailable = false
+    const fallback = await service.lookup('lyrics', { ...payload, requestId: 'exact-fallback', preferWordTiming: true })
+    assert.equal(fallback.text, wordLyrics)
+    assert.ok(calls.every(url => url.endsWith('/am-lyrics/123.ttml')))
+  } finally { service.close() }
+})
+
+test('NetEase word metadata becomes relative TTML with its original unequal intervals and rests', async () => {
+  const { service, calls } = fixture({ fetch: async url => {
+    if (url.includes('/api/song/lyric/v1?')) return json({ yrc: { lyric: '[1000,3500](1000,250,0)行(1700,1900,0)进 & 停' }, lrc: { lyric: '[00:01]Fallback line' } })
+  } })
+  try {
+    const result = await service.lookup('lyrics', { requestId: 'netease-real-cues', query, preferWordTiming: true, lyricPriority: ['netease','apple','amll','qq','lrclib'] })
+    assert.equal(result.provider, '网易云音乐')
+    assert.equal(result.format, 'ttml')
+    assert.match(result.text, /<p begin="1000ms" end="4500ms"><span begin="0ms" end="250ms">行<\/span><span begin="700ms" end="2600ms">进 &amp; 停<\/span>/)
+    const endpoint = new URL(calls.find(url => url.includes('/api/song/lyric/v1?')))
+    assert.equal(endpoint.searchParams.get('yv'), '-1')
+    assert.equal(endpoint.searchParams.has('ytv'), false)
+  } finally { service.close() }
+})
+
+test('the production lyrics lookup forwards the timing preference and keeps line and word requests distinct', async t => {
+  const calls = []
+  const line = '<tt><body><p begin="1s" end="3s">One step</p></body></tt>'
+  const word = '<tt><body><p begin="1s" end="3s"><span begin="1s" end="1.4s">One</span> <span begin="2s" end="3s">step</span></p></body></tt>'
+  const service = createAssets(async () => new Response('', { status: 404 }), {
+    apple: async (query, _signal, _chosen, preferWords, mode) => {
+      calls.push({ id: query.catalogId, preferWords, mode })
+      return { provider: 'Apple Music', text: preferWords ? word : line }
+    },
+  })
+  t.after(() => service.close())
+  const payload = { requestId: 'same-song', query: { ...query, catalogId: '123' } }
+  assert.equal((await service.lookup('lyrics', payload)).text, line)
+  assert.equal((await service.lookup('lyrics', { ...payload, preferWordTiming: true })).text, word)
+  assert.deepEqual(calls, [
+    { id: '123', preferWords: false, mode: 'lyrics' },
+    { id: '123', preferWords: true, mode: 'lyrics' },
+  ])
 })

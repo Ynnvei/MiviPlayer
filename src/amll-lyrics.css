@@ -1,0 +1,45 @@
+.amll-lyrics {
+  --amll-lp-font-size: var(--reference-size);
+  mask-image: linear-gradient(transparent, #000 13% 81%, transparent);
+}
+.reference-player[data-layout=macos] .amll-lyrics {
+  mask-image: linear-gradient(transparent, #000 20% 76%, transparent);
+}
+.amll-lyrics-engine { width: 100%; height: 100%; }
+.amll-lyrics:not(:has(.amll-lyric-player[data-browsing])) > .reference-follow { display: none; }
+.amll-lyrics .amll-lyric-player.dom {
+  --amll-lp-color: #fffdf7;
+  --amll-lp-line-width-aspect: 1;
+  --amll-lp-line-padding-x: .24em;
+  --lyric-line-padding-x: .24em;
+  --amll-lp-hover-bg-color: #ffffff1a;
+  font-weight: 700;
+  mix-blend-mode: normal;
+}
+.reference-player[data-layout=macos] .amll-lyrics .amll-lyric-player.dom {
+  --amll-lp-color: #fffffff2;
+  --amll-lp-line-padding-x: 0em;
+  --lyric-line-padding-x: 0em;
+  line-height: 1.25;
+}
+.amll-lyrics [role=button] > .FmKaba_lyricLine { scale: 1; transform-origin: left center; }
+.amll-lyrics [role=button]:is(:hover, :focus-visible) { filter: none !important; }
+.amll-lyrics [role=button]:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+.amll-lyrics [data-amll-role=romanization] { opacity: .14; transition: opacity .22s ease-out; }
+.amll-lyrics :is(.amll-lyric-player[data-browsing], [role=button]:is(:hover, :focus-visible)) [data-amll-role=romanization] {
+  opacity: .32;
+}
+.amll-lyrics [data-amll-role=line].FmKaba_active > [data-amll-role=romanization] { opacity: .55; }
+.amll-lyrics [data-word-timed=true] .FmKaba_gradientMask > .FmKaba_lyricMainLineBright { --dark-mask-alpha: 36%; }
+
+/* Keep the native lift and mask on timed rows only, including in mixed files. */
+.reference-player:not(.reduce-motion) .amll-lyrics [data-word-timed=true] [data-amll-role=main]
+  :is(.FmKaba_emphasizeWrapper > span:not(.FmKaba_emphasize), .FmKaba_emphasize > span) {
+  translate: 0 .05em;
+}
+.amll-lyrics [data-word-timed=false] [data-amll-role=main] span {
+  mask-image: none !important;
+  transform: none !important;
+  text-shadow: none !important;
+}
+.reduce-motion .amll-lyrics [data-amll-role=main] span { transform: none !important; }

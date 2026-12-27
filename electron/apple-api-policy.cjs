@@ -13,7 +13,7 @@ function validateAppleAPI(payload) {
   ).toUpperCase();
   const p = url.pathname;
   const read =
-    /^(?:\/v1\/me\/(?:storefront|library\/(?:songs|playlists)(?:\/[^/]+\/tracks)?)|\/v1\/catalog\/[a-z]{2}\/(?:search|charts|songs\/\d+(?:\/lyrics)?|albums\/\d+(?:\/tracks)?))$/.test(
+    /^(?:\/v1\/me\/(?:storefront|library\/(?:songs|playlists)(?:\/[^/]+\/tracks)?)|\/v1\/catalog\/[a-z]{2}\/(?:search|charts|songs\/\d+(?:\/(?:lyrics|syllable-lyrics))?|albums\/\d+(?:\/tracks)?))$/.test(
       p,
     );
   const addLibrary = method === "POST" && p === "/v1/me/library";
